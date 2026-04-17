@@ -1,0 +1,1721 @@
+                                                                                                     www.nature.com/scientificreports
+
+
+
+
+                OPEN              Unknown intrusion traffic detection
+                                  method based on unsupervised
+                                  learning and open-set recognition
+                                  Jun Fang & Cunxiang Xie
+                                  Intrusion traffic detection technology is an important network protection technology to ensure
+                                  network communication security and protect users’ information privacy. To address problems relating
+                                  to the low classification accuracy of current intrusion traffic detection algorithms and that most of
+                                  the current research focus on closed set detection, this paper proposes a detection and classification
+                                  model for open set traffic based on information maximization generative adversarial network and
+                                  OpenMax algorithm. Firstly, the intrusion traffic classification model under the closed set condition is
+                                  trained, and the sample activation vector is recalculated in the penultimate layer of the model by using
+                                  the OpenMax algorithm. According to the activation vector of the known category, the estimated
+                                  probability of the unknown category is then calculated to identify unknown traffic. Results show that
+                                  the model’s classification accuracy for CICIDS2017 open set traffic in the misuse and anomaly detection
+                                  experiments is above 88.5 and 88.2%, respectively. The model can effectively detect various types of
+                                  unknown traffic with high detection accuracy and robustness.
+
+                                  In today’s network environment, network intrusion detection technology plays a crucial role in safeguarding
+                                  information security1–3. With the rapid development of Internet technology, the volume of network information
+                                  and the number of users have witnessed a sharp increase. Meanwhile, security threats such as malicious attacks,
+                                  network viruses, and traffic intrusions have become more prevalent4–7. Traditional intrusion detection systems
+                                  (IDS) mainly consist of misuse detection and anomaly detection, each with its own advantages and disadvantages.
+                                  Hybrid detection algorithms, although combining the merits of both, still face numerous challenges8,9.
+                                      In recent years, intrusion detection methods based on machine learning10–14 and deep learning have been
+                                  widely applied, yet they have limitations. Machine learning methods, such as those proposed by Safaldin et
+                                  al.12, Al-Qatf et al.13, and Ahmim et al.14, can avoid manual rule-setting but may have low classification rates
+                                  for some datasets and weak generalization. Deep learning-based intrusion detection algorithms can perform
+                                  feature representation learning directly from the dataset15, with supervised learning algorithms16,17 like those
+                                  by Vinayakumar et al.18, Ma et al.19, and Tang et al.20 improving classification accuracy but being prone to
+                                  overfitting and gradient disappearance. Unsupervised learning algorithms can obtain feature information from
+                                  unlabeled data21, for example, Zhang et al.22 used Bidirectional Generative Adversarial Networks (BiGAN) on
+                                  the NSL-KDD dataset, and in23 the loss function of BiGAN was improved. Additionally, some other innovative
+                                  approaches have been proposed, such as the the method proposed in24, which focuses on feature fusion and
+                                  ensemble learning to enhance intrusion detection performance. However, it also has its limitations and does
+                                  not fully address the issues related to open—set detection and handling of unlabeled data. The above algorithm
+                                  can effectively improve the performance of the intrusion detection model through data expansion, but it does
+                                  not have the function of processing unlabeled training data. However, their classification accuracy is generally
+                                  lower than supervised learning algorithms. To address this, many studies use unsupervised learning algorithms
+                                  to expand training datasets, like the ACGAN-SVM algorithm by Vu et al.25 and the GAN-RF algorithm by Lee
+                                  et al.26.
+                                      The above algorithm can effectively improve the performance of the intrusion detection model through
+                                  data expansion, but it does not have the function of processing unlabeled training data. The detection and
+                                  identification performed by the above-mentioned algorithms are all performed in a closed data set, i.e., all types
+                                  of intrusion traffic are known, and the types that can be identified by the algorithm are limited to known types.
+                                  There are usually a large number of unknown types of intrusion traffic in the actual network environment and
+                                  the above detection algorithm cannot classify the unknown traffic, meaning that it is difficult to adapt to the
+                                  actual network environment. Therefore, it is necessary to detect unknown intrusion traffic in the open space.
+                                  The two main concepts of open set identification are: (1) A binary discriminator for learning open and closed
+                                  sets by using some anomaly data as open sets. (2) Unsupervised learning of closed-set data distributions with
+
+
+                                  Naval Aviation University, Yantai 264001, China. email: xiecunxiang1996@163.com
+
+
+Scientific Reports |   (2025) 15:17001                | https://doi.org/10.1038/s41598-025-01084-1                                                1
+www.nature.com/scientificreports/
+
+
+                                  the use of GAN and using the discriminators as open-set likelihood functions27. Due to the limitation of data
+                                  types, anomaly data cannot include all cases of open sets. Due to the training instability of GAN, the latter is
+                                  usually poor for open-set identification. Therefore, there is a high demand for the performance of GAN models.
+                                  In addition, more models are used to perform open set recognition. Zhang et al.28 proposed an OpenHybrid
+                                  framework. This framework solves the open set recognition problem by combining a generative flow-based
+                                  model with a discriminative classifier. Chen et al.29 proposed a Reciprocal Learning Point (RPL) framework.
+                                  The framework introduces unknown information through reciprocal points, and the neural network can learn
+                                  a more compact and robust feature space and efficiently separate the known space from the unknown space.
+                                  Perera et al.30 proposed an algorithm based on generative-discriminative feature representations for open-set
+                                  identification. The best closed-set features are first used to train the classifier, and then the classifier is used
+                                  to evaluate the difference between the known set and open-set samples produced by the generator. Yang et
+                                  al.31 proposed a deep learning framework called convolutional prototype network (CPN), which uses open-
+                                  world oriented and human-like prototype model to replace SoftMax. CPN is able to improve the robustness
+                                  of convolutional neural networks in open-set recognition while maintaining the high accuracy of closed-set
+                                  recognition. Tang et al.32 proposed an unsupervised method of ZeroWall, which uses an auto-encoder and
+                                  recurrent neural network (RNN) to capture the semantic features of normal traffic and classify traffic that
+                                  cannot understand semantics as unknown attack traffic. This approach has a good detection rate for zero-day
+                                  attacks missed by Web application firewalls (WAFs), with an F1-score of 0.98, however, the algorithm does
+                                  not consider the classification of known attack traffic. Zhang et al.33 introduced the OpenMax layer to replace
+                                  the SoftMax layer in the convolutional neural network and realized the detection of unknown attack traffic.
+                                  However, when the unknown class traffic is multi-class intrusion traffic, the OpenMax layer cannot further
+                                  classify the unknown class. Zhang et al.34 proposed an unknown traffic classification method based on sparse
+                                  auto-encoder and established the mapping of traffic features to semantic space through reconstruction error to
+                                  detect unknown attack traffic. The algorithm claims to achieve 88.3% accuracy in attack traffic detection on the
+                                  NSL-KDD dataset. However, it only considers the detection performance of unknown traffic and does not verify
+                                  the algorithm’s ability to classify known normal traffic.
+                                      Based on the problems and challenges of the above researches, this paper proposes an intrusion traffic
+                                  detection algorithm based on unsupervised learning algorithm and open set identification method and combines
+                                  the advantages of the two algorithms. The main innovations of this paper are as follows:
+
+                                  (1) We construct an unsupervised learning intrusion traffic classification algorithm using Information Maxi-
+                                      mizing Generative Adversarial Nets (Info GAN). Unlike traditional methods highly reliant on label data,
+                                      Info GAN decomposes the input noise into incompressible noise and a latent vector. This allows the model
+                                      to discover and recover latent vectors in sample data under unsupervised conditions. By doing so, it reduces
+                                      the dependence on label data, expands the range of available training data, and improves the model’s classi-
+                                      fication performance. This new approach breaks through the limitations of traditional supervised learning
+                                      methods in handling unlabeled data, providing a more efficient way to classify intrusion traffic.
+                                  (2) Based on the OpenMax layer structure, we propose an unknown class detection algorithm for misuse de-
+                                      tection. This algorithm replaces the SoftMax layer in the traditional closed-set classification model with
+                                      an OpenMax layer. By adjusting the activation vectors of known traffic using the OpenMax algorithm, it
+                                      can calculate the probability of unknown traffic, effectively improving the model’s detection performance
+                                      for open-set intrusion traffic samples. Additionally, we combine the closed-set classification model and
+                                      the open-set detection model to create an O-S (OpenMax-SoftMax) open-set intrusion traffic classifica-
+                                      tion model. This model can not only detect and classify unknown traffic but also maintain high-precision
+                                      classification of known intrusion traffic, addressing the misclassification problem of unknown traffic in
+                                      traditional closed-set models.
+                                  (3) We combine the fine-grained classification method, Info GAN, and the OpenMax algorithm to propose a
+                                      detection and analysis system for abnormal traffic. This system only needs to record the characteristics and
+                                      behavior patterns of normal traffic, making it suitable for network environments with various unknown
+                                      traffic. Through fine-grained classification of normal traffic, the system enables the Info GAN model to
+                                      learn more refined features of normal traffic, narrowing the classification decision range and solving the
+                                      distance confusion problem. Moreover, the system has the ability to update and expand the data types
+                                      recognizable by the algorithm in real-time, implementing automatic and efficient anomaly detection analy-
+                                      sis in cyberspace.
+                                  (4) We conduct a series of comprehensive experiments to validate the proposed algorithms. For the closed-set
+                                      intrusion traffic algorithm based on Info GAN, we verify indicators such as the loss function value and
+                                      classification accuracy under different training epochs to determine the optimal training epochs. For the
+                                      O-S open-set intrusion traffic classification model, we control hyperparameters like alpha rank, tail size,
+                                      and distance type to test its open-set identification and classification performance for various intrusion
+                                      traffic. For the abnormal traffic detection model based on fine-grained classification, we adjust relevant
+                                      hyperparameters to evaluate its detection and identification performance. These experimental methods
+                                      are innovative in comprehensively evaluating the performance of the proposed algorithms from multiple
+                                      perspectives, providing a solid basis for the practical application of the algorithms.
+
+                                  Preparation knowledge
+                                  Generative adversarial network
+                                  Generative Adversarial Network (GAN) is an unsupervised generative model algorithm proposed by Ian J.
+                                  Goodfellow et al.35. The algorithm trains both the generator (Generator, G) and discriminator (Discriminator,
+                                  D) models at the same time. The generator is used to synthesize the data and fit the input data distribution,
+
+Scientific Reports |   (2025) 15:17001                | https://doi.org/10.1038/s41598-025-01084-1                                                  2
+www.nature.com/scientificreports/
+
+
+                                  and the discriminator is used to calculate the probability that the sample comes from the input data instead
+                                  of the generator. In the process of model training, the purpose of the generator is to maximize the probability
+                                  of misjudgment by the discriminator, and the discriminator continuously improves the discrimination ability
+                                  according to the input data during the training process. The two form a minmax game framework. The working
+                                  process of the original GAN is shown in Fig. 1.
+                                      The specific workflow is as follows:
+
+                                  (1) In each round of training, firstly perform
+                                                                          {      k cycles: input } the real data set x, and set the label of the data (la-
+                                      bel = 1), input random noise z = z (1) , z (2) , ..., z (m) to the generator to generate fitting fake data G (z) ,
+                                      set the label (label = 0), input the real data and fake data into the discriminator, calculate the loss function,
+                                      and train the discriminator.
+                                  (2) After the cycle is completed, the parameters of the discriminator are fixed, and the generator generates fake
+                                      data G (z), which is input to the discriminator to update the parameters of the generator by reducing the
+                                      stochastic gradient.
+                                  (3) Steps (1) and (2) are executed in a loop until the algorithm converges, and the training is completed. The
+                                      purpose of the algorithm is to match the distribution of the generated data PG (x) with the real data distri-
+                                      bution Pdata (x), and the minimax game between the generator and the discriminator can be expressed by
+                                      Eq. (1).
+                                                                        ∫
+                                               min max V (D, G) =             Pdata (x) log (D (x)) + PG (x) log (1 − D (x)) dx
+                                                G     D
+                                                                          x
+                                                                                                                                       (1)
+                                                                     = Ex∼Pdata [log (D (x))] + Ex∼PG (x) [log (1 − D (x))]
+                                                                      =Ex∼Pdata [log (D (x))] + Ez∼noise [log (1 − D (G (z)))]
+
+                                  The D (x) = pdata (x) / (pdata (x) + pG (x)) is the optimal solution for the discriminator. The original GAN
+                                  has many problems such as unstable training process, gradient disappearance, mode collapse, etc.36., therefore,
+                                  a large number of GAN-based improved generative adversarial networks have been generated. The Info GAN
+                                  used in this paper belongs to the improved network based on GAN.
+
+                                  Open-set identification problem
+                                  Open set recognition refers to the recognition problem that the prior knowledge of the recognition target is
+                                  incomplete and contains unknown input categories. Distinguishing between known and unknown samples is the
+                                  basic problem of open set recognition. In the practical network environment, it is usually impossible to traverse
+                                  and obtain all possible types of intrusion traffic samples. Intrusion detection in real network environment is not
+                                  a closed set problem37. Therefore, in the process of intrusion detection, there will always be traffic types that
+                                  have not appeared in training, which is in line with the characteristics of the open set identification problem.
+                                  Assuming that the intrusion traffic detection model trained in the closed set is shown in Fig. 2a, it can classify
+
+
+
+
+                                  Fig. 1. Working process of generative adversarial network.
+
+
+Scientific Reports |   (2025) 15:17001                 | https://doi.org/10.1038/s41598-025-01084-1                                                     3
+www.nature.com/scientificreports/
+
+
+
+
+                                  Fig. 2. How open set recognition and closed set recognition work.
+
+
+
+                                  the known four types of samples. If this model is used directly in the open set, it leads to the misclassification
+                                  of unknown types of traffic, which will pose a threat to network security, as shown in Fig. 2b. Therefore, the
+                                  problem of intrusion traffic detection must be generalized from the closed set to the open set. By limiting the
+                                  decision range of the model, the proposed model can reject unknown samples and avoid classifying unknown
+                                  samples into known classes, as shown in Fig. 2c.
+                                      The degree of openness (ope) is a measure of the proportion of unknown classes and the openness of the data
+                                  set in the problem of open set identification38. The calculation method is given in Eq. (2), where training classes
+                                  represents the number of known classes appearing in the training set, and target classes represents the number
+                                  of target classes to be identified.
+                                                                          √
+                                                                                     2 × |training_classes|
+                                                              ope = 1 −                                            (2)
+                                                                              |testing_classes| + |target_classes|
+
+                                  The value range of ope is [0, 1). When the value of ope is 0, it means that the problem is a closed set problem,
+                                  and the number of training, testing, and target categories is equal; the larger the value of ope, the more open the
+                                  problem is. When the number of training classes categories is fixed, increasing testing classes or target classes
+                                  improves the openness. The key to the intrusion detection problem in the open set environment is to optimize the
+                                  performance of correctly rejecting unknown classes while maintaining the classification performance of known
+                                  classes. To measure the open-set recognition performance of the model, the open space risk39 is introduced.
+                                  Let f be a measurable recognition function, x represents the samples in the feature set X , and y represents the
+                                  category of the samples to be recognized. When x ∈ K denotes that the sample belongs to the feature space K of
+                                  known class, K ⊂ X . Here fy (x) means to identify the known category y of the sample and when fy (x) = 1,
+                                  it means that the recognition function recognizes the category of sample x as y . When fy (x) = 0, it means that
+                                  the recognition function does not recognize the category of the sample x as y . The variable O represents an open
+                                  space, where the samples are far enough from the features of known class samples, and the space SO includes
+                                  training samples x ∈ K of all known classes and the open space O. Therefore, the open space risk RO (f ) can
+                                  be defined as Eq. (3):
+                                                                                          ∫
+                                                                                              fy (x) dx
+                                                                              RO (f ) = ∫
+                                                                                          O
+                                                                                                          (3)
+                                                                                              fy (x) dx
+                                                                                         SO
+
+
+                                  where RO (f ) depicts the proportion of open space samples identified as known class samples over the entire
+                                  space samples identified as known class samples40. Under the condition that the overall number of samples
+                                  remains unchanged, the greater the number of samples marked as known classes in the open space, the greater
+                                  the open space risk RO (f ), and the worse the model’s recognition performance for unknown class samples.
+                                      For an open set identification problem, given a known class sample set T = { t1 , t2 , ..., tz } , there is an open
+                                  set risk (OSR), as given in Eq. (4):
+                                                                         OSR = RO (f ) + λr Rε (f (T ))(4)
+
+                                  where Rε represents the empirical hazard function and λr is the regularization constant. The open set recognition
+                                  model should find a suitable recognition function f , so that the OSR value is the smallest, as shown in Eq. (5):
+                                                                    f = arg min { RO (f ) + λr Rε (f (T ))} (5)
+                                                                            f ∈H
+
+
+                                  Extreme value theory
+                                  Extreme Value Theorem (EVT) can be described as follows:
+
+
+Scientific Reports |   (2025) 15:17001                | https://doi.org/10.1038/s41598-025-01084-1                                                     4
+www.nature.com/scientificreports/
+
+                                                                }
+                                     Let S = {s 1 , s2 , ..., sn  be a series of independent and identically distributed samples, let
+                                                               }
+                                  Mn = max {s 1 , s2 , ..., sn . When n → ∞, a series of real numbers (an , bn ) satisfies the relationship an > 0
+                                  and Eq. (6):
+                                                                                  (                     )
+                                                                                      Mn − bn
+                                                                        lim P                 ≤ x = F (x)(6)
+                                                                       n→∞              an
+
+                                  where the function F is a non-degenerate distribution function that obeys one of the three types of extreme
+                                  value distributions (Gumbel, Frechet, Weibull). The EVT represents the distribution of extreme values when
+                                  approaching the limit. An extreme value distribution is a limiting distribution in which the maximum value of
+                                  a large number of random observations of any distribution occurs. The form of the three types of extreme value
+                                  distributions can be unified as the Generalized Extreme Value distribution (GEV), whose equation is as follows:
+                                                                           { 1 −v−1/k −(1/k+1)
+                                                                                      e         v           ,    k ̸= 0
+                                                              GEV (t) =           λ
+                                                                                  1 −(x+e−x )
+                                                                                                                        (7)
+                                                                                  λ
+                                                                                    e         ,                  k = 0.
+
+                                  where x = (t − τ ) /λ, v = 1 + k (t − τ ) /λ. k, λ, τ represent shape, scale, and position parameters,
+                                  respectively. In41, it is demonstrated that the Weibull distribution is the most suitable hypothesis for statistical
+                                  meta-identification, which can obtain higher accuracy in the identification problem, and its accuracy is also
+                                  higher than GEV empirically. The Weibull distribution is a continuous probability distribution, and its probability
+                                  density function can be expressed as follows:
+                                                                              {           ( x )k−1 −(x/λ)k
+                                                              f (x; λ, k) =
+                                                                                      k
+                                                                                      λ    λ
+                                                                                                    e        ,   x ≥ 0 (8)
+                                                                                   0,                            x<0
+
+                                  where x represents a random variable, λ represents the scale parameter, and k represents the shape parameter.
+                                  The cumulative probability density function of the Weibull distribution, which can be expressed as follows:
+                                                                                   {
+                                                                                           1 − e−(x/λ) ,         x ≥ 0 (9)
+                                                                                                        k
+                                                                   F (x; λ, k) =
+                                                                                           0,                    x<0
+
+                                  The common probability density function and distribution function diagram of Weibull distribution is shown
+                                  in Fig. 3.
+
+                                  Open-set intrusion traffic detection method based on info GAN and OpenMax
+                                  Experiment process
+                                  Use the label array N = {B, A1 , ..., Ak } to represent the known traffic type, where B represents the normal
+                                  traffic label, and A1 , ..., Ak represents the known intrusion traffic label. Through the above known types of
+                                  traffic, a training set and a test set for training an intrusion traffic classification model under the condition of
+                                  a closed set can be formed. Real network traffic usually contains unknown types of attack traffic that do not
+                                  appear in the training set. Here, U represents the feature space of unknown traffic, and Ak+1 represents the
+
+
+
+
+                                  Fig. 3. Probability density function and cumulative distribution function of Weibull distribution. (a)
+                                  Probability density function plot of Weibull distribution. (b) Cumulative probability density function plot of
+                                  Weibull distribution.
+
+
+Scientific Reports |   (2025) 15:17001                | https://doi.org/10.1038/s41598-025-01084-1                                                  5
+www.nature.com/scientificreports/
+
+
+                                  label of unknown traffic. The data set containing the traffic of N ∪ Ak+1 is called the open set. The algorithm
+                                  proposed in this paper realizes the distinction between normal traffic and known types of intrusion traffic and
+                                  the classification of known intrusion traffic and detects unknown traffic to avoid misclassification of the closed
+                                  set classification model. The experimental flow of the open-set intrusion traffic detection method based on Info
+                                  GAN and OpenMax is shown in Fig. 4.
+                                      Firstly, the original traffic data set is preprocessed, the traffic data is converted into a form suitable for
+                                  processing by the intrusion traffic classification model, and the data set is divided into three parts: training set,
+                                  test set, and open set. Among them, the training set and the test set contain the same intrusion traffic category,
+                                  where the data of each category is independent and non-repetitive, with no identical data between the training
+                                  set and the test set compared with the previous two, the open set adds new intrusion traffic categories and data.
+                                  In the experiment, the training set was used to train the intrusion traffic classification model based on Info GAN,
+                                  and the labeled test set was used to test the intrusion traffic classification performance of the trained model.
+                                  Repeat the training and testing process to adjust the network parameters until the model converges.
+                                      At this point, the intrusion traffic classification model can detect and classify intrusion traffic in a closed
+                                  set. The SoftMax layer in the classification network of the closed-set classification model is replaced with an
+                                  OpenMax layer, so that the probability calculation of the final output of the classification network includes the
+                                  unknown class probability. The parameter values of the OpenMax algorithm are adjusted, and the labeled open
+                                  set data is used to test the unknown class detection and classification performance of the open set intrusion
+                                  traffic detection model. When the detection is over, the open set detection model records the newly acquired
+                                  intrusion traffic labels and data in its own database, and turns the unknown class into a known class, to realize
+                                  the continuous update and expansion of the model database and the automatic improvement of the model
+                                  recognition ability.
+
+                                  Intrusion detection method based on Info GAN
+                                  The adversarial training of the generator and the discriminator in the original GAN aims to train the generator
+                                  to have the ability to generate fake data that is consistent with the distribution of the real data. However, there
+                                  is a problem with this training method in that the input of the generator is a random noise signal z that obeys a
+                                  normal distribution, and there are no other constraints. After the training is completed, the single dimension z
+                                  cannot be matched with the semantic features of the output data, which leads to poor interpretability of GANs,
+                                  making it difficult to verify whether their representations are meaningful. Info GAN addresses this problem by
+                                  improving the input noise vector. The input noise is decomposed into two parts: the incompressible noise and
+                                  latent vector, which are used for the structured semantic features of the data distribution. Let c = { c1 , c2 , ..., cL }
+                                  denote the set of latent vectors and satisfy the relation of Eq. (10):
+
+                                                                                                    i=1 P (ci )(10)
+                                                                          P (c1 , c2 , ..., cL ) = ΠL
+
+                                  The purpose of Info GAN is to train the network to discover and recover latent vectors in each sample data
+                                  under unsupervised conditions. The input incompressible noise z and latent vector c into the generator, and
+                                  the generated data is represented as G (z, c). If the original GAN objective function is used for calculation, it
+                                  causes the generator to ignore the latent vector part, resulting in PG (x|c) = PG (x). Chen et al.42. proposed
+                                  to use the information regularization method to solve this problem, i.e., the objective function needs to ensure
+                                  that the mutual information entropy value between the latent vector and the generated data should be high. The
+                                  calculation method of mutual information is as Eq. (11):
+                                                              I (X; Y ) = H (X) − H (X|Y ) = H (Y ) − H (X|Y )(11)
+
+                                  where I (X; Y ) can be described as the uncertainty of X under the condition of known Y . When X and Y are
+                                  independent of each other, I (X; Y ) = 0 and when X and Y are related by a deterministic invertible function,
+                                  the value I (X; Y ) reaches the maximum. Therefore, in the case of a given PG (x), PG (x|c) should be kept with
+                                  a small entropy, so the objective function used is as Eq. (12):
+                                                               min max V1 (D, G) = V (D, G) − λI (c; G (z, c))(12)
+                                                                 G    D
+
+
+
+
+                                  Fig. 4. Experimental process of open-collection intrusion traffic detection method.
+
+
+Scientific Reports |   (2025) 15:17001                 | https://doi.org/10.1038/s41598-025-01084-1                                                       6
+www.nature.com/scientificreports/
+
+
+                                  Here, λ represents the hyperparameter, which can be 1. In practice, the unknown P (c|x) makes it difficult to
+                                  directly maximize I (c; G (z, c)), so an auxiliary distribution Q (c|x) is introduced, and the calculation process
+                                  is as Eq. (13):
+                                                                                                                          (     )
+                                            I (c; G (z, c)) = H (c) − H (c|G (z, c)) = Ex∼G(z,c) Ec′ ∼P (c|x) log P c′ |x + H (c)(13)
+
+                                  By constructing the KL (Kullback– Leibler) divergence of log P (c′ |x), Q (c|x) can be used to replace it with
+                                  Eq. (14):
+                                                                                            
+                                                      Ex∼G(z,c) Ec′ ∼P (c|x) log P c′ |x
+                                                                                                                               
+                                                                                                                         ′ 
+                                                      = Ex∼G(z,c) DKL (P (c|x) ||Q (c|x)) +Ec′ ∼P (c|x) log Q c |x (14)
+                                                                                                  
+                                                                                   ≥0
+                                                                                                
+                                                      ≥ Ex∼G(z,c) Ec′ ∼P (c|x) log Q c′ |x
+
+                                  Therefore, it can be concluded as Eq. (15). As the value of the right-hand side of the inequality is related to
+                                  the generator and auxiliary distribution Q (c|x), it is abbreviated as L1 (G, Q). Equation (15) shows that the
+                                  maximization of the auxiliary distribution Q (c|x) can be used to approximate the lower bound of the mutual
+                                  information I (c; G (z, c)), and L1 (G, Q) can be estimated by Monte Carlo sampling.
+                                                                                                         (   )
+                                                   I (c; G (z, c)) ≥ Ex∼G(z,c) Ec′ ∼P (c|x) log Q c′ |x + H (c) = L1 (G, Q)(15)
+
+                                  Unlike traditional GANs, which often suffer from issues like poor interpretability due to the random noise input
+                                  without specific constraints, our use of Info GAN represents a significant innovation. In traditional GANs, the
+                                  single dimension of the input noise cannot be effectively associated with the semantic features of the output
+                                  data, making it difficult to interpret the model’s representations. However, Info GAN in our research addresses
+                                  this problem by decomposing the input noise into incompressible noise and a latent vector. This decomposition
+                                  allows for the structured representation of semantic features in the data distribution. Moreover, compared with
+                                  other improved GAN models, our implementation of Info GAN has unique features in network structure. The
+                                  classification network Q in Info GAN relies on the discriminator, sharing most of its parameters except for the
+                                  last Dense layer. This design not only reduces the computational cost but also enables more efficient feature
+                                  extraction. For example, in the process of intrusion traffic classification, this structure allows the classification
+                                  network to better recover and extract the latent vector from the synthesized data, improving the accuracy and
+                                  interpretability of the classification results. This innovative network structure design provides a more stable and
+                                  effective framework for intrusion traffic detection.
+                                      To sum up, the objective function of Info GAN can be replaced by Eq. (16):
+                                                              min max VInfo (D, G, Q) = V (D, G) − λL1 (G, Q)(16)
+                                                              G,Q    D
+
+
+                                  From the perspective of the model structure, since the auxiliary distribution is introduced into the objective
+                                  function, the neural network needs to be used to parameterize Q in the network structure. In Info GAN, the
+                                  network parameters of Q rely on the discriminator network. Except for the difference in the number of outputs
+                                  of the last layer of Dense, the parameters of the remaining layers are consistent with the discriminator network,
+                                  which only adds a minimal computational cost to the original GAN. The workflow structure of Info GAN is
+                                  shown in Fig. 5. The role of the generator includes synthesizing the noise z and the latent vector c into fake
+                                  data, and under the guidance of the discriminator to ensure that the generated data is consistent with the real
+                                  data distribution; The classification network extracts and classifies the latent vector c in the fake data, and after
+                                  the training is completed, the test set is input into the network to classify the latent vector c. The role of the
+                                  discriminator is to adjust the parameters under the training of real data, reject the pseudo data synthesized by
+                                  the generator, guide the generator to generate more realistic data, and prevent the generator from generating
+                                  distorted data in order to make it easier for the classification network to extract the latent vector c.
+                                      The setting of the latent vector c should have a significant impact on the data synthesis, so that the classification
+                                  network can recover and extract the latent vector according to the synthesized data. In this paper, the main
+                                  purpose is to classify and detect intrusion traffic, so the latent vector chooses One-hot encoding, and the number
+                                  of encodings depends on the number of classifications.
+                                      The classification network Q in Info GAN relies on the discriminator. The parameters of the two networks
+                                  are shared and only differ in the final output Dense layer. The classifier, discriminator and generator structures
+                                  are shown in Fig. 6.
+                                      As shown in Fig. 6a, the classifier and the discriminator share a 3-layer convolutional layer structure. The
+                                  activation function used in the convolutional layer is LeakyReLU, and the input of the network is the preprocessed
+                                  training set traffic data. The meaning of the specific parameters of each layer is as follows: “N × N” represents the
+                                  size of the convolution kernel of the two-dimensional convolution layer; In “(n stride m S/V)”, n represents the
+                                  number of channels, and m represents the step size; When the zero-padding method is “padding = same”, it is
+                                  marked as “S” in the figure, and when “padding = valid”, it is marked as “V”; The value in brackets of the Dense
+                                  layer indicates the number of channels in this layer; “(c)” of the classifier Dense layer represents the number of
+                                  latent vector types.
+
+Scientific Reports |   (2025) 15:17001                 | https://doi.org/10.1038/s41598-025-01084-1                                                      7
+www.nature.com/scientificreports/
+
+
+
+
+                                  Fig. 5. Info GAN structure diagram.
+
+
+
+
+                                  Fig. 6. Discriminator, classifier, generator structure of Info GAN model. (a) Classifier and discriminator
+                                  network structure. (b) Generator network structure.
+
+
+
+                                     After the Flatten layer, the discriminator uses a Dense layer with a channel number of 1 to determine the
+                                  authenticity of the sample, and the activation function uses the Sigmoid function. After the classifier goes
+                                  through the Flatten layer, it goes through the Dense layer with 128 channels and the batch normalization layer.
+                                  The activation function is LeakyReLU, the classifier passes through the Dense layer with the number of channels
+                                  c and divides the latent vector into c classes. The activation function is SoftMax function.
+
+
+
+Scientific Reports |   (2025) 15:17001               | https://doi.org/10.1038/s41598-025-01084-1                                              8
+www.nature.com/scientificreports/
+
+
+                                      It can be seen from Fig. 6b that the input of the generator includes random noise z and latent vector c, and
+                                  after batch normalization, the size is converted to 4 × 4 × 512. Through the processing of 4 deconvolution layers,
+                                  the size becomes 11 × 11 × 1, the activation function is Tanh, and the output is fake data for the discriminator
+                                  to identify. The optimizer used in the algorithm is Adam, and the learning rate is 0.0002. The loss function of
+                                  the generator and classification network Q is categorical-crossentropy. The loss function of the discriminator is
+                                  binary-crossentropy.
+
+                                  Open set detection method based on OpenMax structure
+
+
+
+
+                                  Algorithm 1. OpenMax algorithm.
+
+
+                                  The closed-set deep learning model cannot detect unknown category data because the model usually uses the
+                                  SoftMax function as the activation function at the Dense layer of the category output. Let the number of categories
+                                  of the data in the closed set be y = 1, 2, ..., N . The SoftMax function is a gradient logarithmic normalization
+                                  tool in the class probability distribution. Its function is to convert the vector z into a vector σ (z) with element
+                                  values ∈ [0, 1], and the sum of the element values is 1. The input of the SoftMax function is the N-dimensional
+                                  node weight vector processed by the Dense layer, which is called the Activation Vector (AV), which can be
+                                  expressed as follows: v (x) = {v1 (x) , v2 (x) , ..., vN (x)}. The calculation method of the SoftMax function is
+                                  shown in Eq. (17).
+
+                                                                                          evj (x)
+                                                                          P (y = j|x) = ∑N            (17)
+                                                                                         i=1
+                                                                                              evi (x)
+
+                                  In the Eq. (17), the denominator sums evi (x) for all known classes to ensure that the probabilities of all class
+                                  outputs sum to 1. In the open-set recognition task, it is inappropriate to make the sum of the probabilities of
+                                  the classes belonging to the known set equal to 1. Therefore, the SoftMax function needs to be replaced, and the
+                                  probability that the category belongs to the unknown set is introduced on the basis of maintaining its original
+                                  function.
+
+
+
+Scientific Reports |   (2025) 15:17001                | https://doi.org/10.1038/s41598-025-01084-1                                                  9
+www.nature.com/scientificreports/
+
+
+                                      In contrast to traditional SoftMax applications, our use of the OpenMax algorithm in intrusion traffic
+                                  detection is innovative. Traditional SoftMax struggles with unknown classes, often misclassifying them. Our
+                                  OpenMax uses the pre-SoftMax layer’s activation vector and Extreme Value Theory to introduce an unknown-
+                                  class activation vector, accurately identifying unknown intrusion traffic, which is crucial in dynamic network
+                                  environments with emerging threats. We’ve also created the O-S (OpenMax-SoftMax) model, where the SoftMax
+                                  layer classifies known traffic precisely and the OpenMax layer focuses on unknown traffic detection, maximizing
+                                  the strengths of both to handle complex traffic scenarios. Additionally, we optimized OpenMax parameters
+                                  like alpha rank, tail size, and distance type, allowing the model to adapt to different network conditions and
+                                  improving its detection performance across various network environments.
+                                      The open set detection method based on OpenMax can achieve the above purpose. The algorithm uses
+                                  the activation vector x of the previous layer of the SoftMax layer as input to avoid logical normalization of
+                                  the activation vector by the SoftMax function. The distribution of the input activation vectors is calculated by
+                                  EVT, and it is found that these distributions obey the Weibull distribution43. The OpenMax algorithm can be
+                                  summarized in Algorithm 1.
+                                      The above code introduces the main calculation process of the OpenMax algorithm, where S represents the
+                                  set of samples correctly classified by q_model. Here, {Sj } represents the set of samples of each label, j represents
+                                  the class of label, Si,j represents a specific sample in the sample set whose label is j .
+
+                                  The tail size η represents the number of correctly classified samples used to fit the Weibull distribution. The se-
+                                  lection method of the tail is as follows: the samples in the sample set S are divided into {Sj } according to the
+                                  labels and ||Sj − µj || represents the distance value between AV of the sample and the MAV of this class. For
+                                  each sample, the distance ||S j − µj || is calculated separately. The distance values are then sorted from large to
+                                  small, and the first η distance values are selected to form the tail according to the tail size.
+
+
+
+
+                                  Algorithm 2. FitHigh algorithm.
+
+
+                                      Alpha rank α represents the number of label types that need to adjust the activation vector α ∈ (0, N ] and
+                                  should be a positive integer. The algorithm fits a Weibull distribution using the FitHigh function of the libMR
+                                  module. The value of the tail size η determines the number of distance values participating in the Weibull
+                                  distribution fitting, which affects the parameters of the ρj in the OpenMax algorithm, λj represents the scale
+                                  parameter, κj represents the shape parameter, and τj represents the location parameter. The default value of τj is
+                                  0, and the values of λj and κj are calculated by the FitHigh function. The FitHigh algorithm can be summarized
+                                  in Algorithm 2.
+
+
+
+
+Scientific Reports |   (2025) 15:17001                | https://doi.org/10.1038/s41598-025-01084-1                                                 10
+www.nature.com/scientificreports/
+
+
+                                  Results and discussion
+                                  Preprocessing of the dataset
+                                  The experiment used the CICIDS2017 intrusion traffic data set expanded by WGAN-div44 as the experimental
+                                  data. The CICIDS2017 dataset is an intrusion traffic feature dataset established by the Canadian Institute of
+                                  Cyber Security based on normal and attack type traffic captured within five days45. The attack traffic in this
+                                  dataset included several small categories, and the data was uniformly identified with six types of attack traffic
+                                  according to the major categories, namely Botnet, Brute Force, DoS, Infiltration, PortScan, and Web Attack. The
+                                  steps of experimental data preprocessing are as follows:
+
+                                  (1) Data cleaning and removal of redundant features After analysis, it was found that not all the features of the
+                                      samples in the data set had valid values, with some data displaying the value NAN on the feature “Bwd
+                                      Packet Length Max”. The value Infinity appeared on the features “Bwd Packet Length Max” and “Bwd Packet
+                                      Length Min”. Intrusion detection algorithms could not read these values which needed to be removed or
+                                      replaced. This paper replaced the NAN value with the average value of the data of its type in this dimension,
+                                      and the Infinity value was replaced with the maximum value of the data of its type in this dimension46 to
+                                      realize data cleaning of outliers. The “fwd_header_length” feature in the dataset appeared twice, and the
+                                      data values of each sample were the same, necessitating the removal of redundant columns.
+                                  (2) Remove all zero features There were a total of 10-dimensional features in the data set, which took the value
+                                      of 0 on all samples and could not play a feature role in intrusion detection. Such features are called all-zero
+                                      features. In the CICIDS 2017 dataset, they are as follows: Bwd PSH Flags, Fwd URG Flags, Bwd URG Flags,
+                                      CWE Flags Count, Fwd Avg Bytes/Bulk, Fwd Avg Packets/Bulk, Fwd Avg Bulk Rate, Bwd Avg Bytes/Bulk,
+                                      Bwd Avg Packets/Bulk, and Bwd Avg Bulk Rate. All zero features were removed during this study to im-
+                                      prove model accuracy.
+                                  (3) Remove irrelevant network flow features These features included the source address, destination address,
+                                      source port number, destination port number, collection time and serial number, amongst others, of the
+                                      traffic collected, which were used to distinguish network traffic. The format of these features was not suit-
+                                      able for the intrusion detection model to read. These features were Flow ID, Source IP, Destination IP,
+                                      Timestamp, Source Port, and Destination Port in the dataset.
+                                  (4) After the above features were removed, the data set features were reduced from 85 to 69 dimensions, and
+                                      the samples of the remaining features were normalized according to Eq. (18). To adapt to the input size of
+                                      the intrusion detection model, zero-padded the feature dimension of the processed samples to expand to
+                                      121 dimensions. The data was then randomly rearranged according to the label and modified the size to be
+                                      two-dimensional.
+                                                                                        x − xmin
+                                                                                x∗ =               (18)
+                                                                                       xmax − xmin
+
+                                  The test set data was labeled to evaluate the model’s performance, whilst the training set was not labeled.
+
+                                  All experiments in this study were conducted on a personal computer with the following configuration: an Intel
+                                  Core i7-9700 K CPU, which offers high-speed processing capabilities for data-intensive tasks such as model
+                                  training and data preprocessing. The system is equipped with 16 GB of RAM, ensuring efficient data storage
+                                  and quick access during the execution of algorithms. Additionally, an NVIDIA GeForce RTX 3090 Ti GPU was
+                                  utilized. The powerful graphics processing unit significantly accelerates the training process of deep-learning
+                                  models like Info GAN, enabling faster convergence and more efficient computation of complex neural network
+                                  operations. This hardware setup provides a reliable foundation for the implementation and validation of the
+                                  proposed intrusion traffic detection methods.
+                                      The choice of the training, validation, and testing sets in this study is based on several considerations. The
+                                  training set is used to train the intrusion traffic classification model based on Info GAN. By using a relatively
+                                  large number of samples in the training set, the model can learn the characteristics and patterns of normal and
+                                  intrusion traffic effectively. The unlabeled training set in this case is beneficial for the unsupervised learning
+                                  nature of the Info GAN model, allowing it to discover latent vectors and feature representations without relying
+                                  on pre-defined labels. This not only reduces the labor-intensive labeling work but also expands the scope of data
+                                  that can be used for training, making the model more adaptable. The test set, on the other hand, is labeled. This
+                                  is crucial for accurately evaluating the performance of the trained model. By comparing the model’s predictions
+                                  with the known labels in the test set, metrics such as accuracy, precision, recall, and F1-score can be calculated
+                                  to assess how well the model is classifying different types of traffic. The test set contains a diverse range of traffic
+                                  types, including normal traffic and various types of intrusion traffic, which enables a comprehensive evaluation
+                                  of the model’s generalization ability. The validation set would be used to fine-tune the model’s hyperparameters.
+                                  For example, in the experiments related to the OpenMax algorithm, hyperparameters like alpha rank and tail
+                                  size need to be optimized. A validation set could be split from the original training set. By testing different
+                                  hyperparameter values on the validation set, the optimal values that maximize the model’s performance can
+                                  be determined. This helps prevent overfitting and improves the model’s performance on unseen data, which
+                                  is important for the practical application of the intrusion traffic detection model in real-world network
+                                  environments.
+
+                                  A traffic classification model for open-set detection based on misuse detection
+                                  The model proposed in this section is an open-set misuse detection algorithm suitable for closed-set models
+                                  with normal traffic and a certain amount of intrusion traffic characteristics. Firstly, the intrusion traffic detection
+
+
+Scientific Reports |   (2025) 15:17001                 | https://doi.org/10.1038/s41598-025-01084-1                                                   11
+www.nature.com/scientificreports/
+
+
+                                   Data type      Quantity (training)   Proportion (training) (%)   Quantity (test)   Proportion (test) (%)
+                                   Normal         3048                   13.26                      30,958             14.43
+                                   Botnet         3139                   13.66                      30,485             14.21
+                                   Brute Force    3273                   14.24                      30,801             14.36
+                                   DoS            3479                   15.14                      30,142             14.05
+                                   Infiltration   3483                   15.15                      30,422             14.18
+                                   PortScan       3078                   13.39                      30,916             14.41
+                                   Web attack     3486                   15.17                      30,792             14.35
+                                   Total          22,986                100.00                      214,516           100.00
+
+
+                                  Table 1. Data distribution of CICIDS2017 intrusion traffic dataset.
+
+
+
+
+                                  Fig. 7. Loss function change curve of Info GAN model.
+
+
+
+                                  algorithms based on SoftMax and OpenMax were designed to test their ability to classify known traffic and detect
+                                  unknown traffic. Then, according to the advantages and disadvantages of the two, an O-S open-set detection
+                                  traffic classification model was proposed, and its performance analysed.
+
+                                  Open set detection classification model and performance analysis
+                                  This section primarily evaluates the detection performance of the open-set detection model on unknown class
+                                  datasets and the classification performance on known traffic. Firstly, the intrusion traffic classification model
+                                  based on Info GAN was trained, and the classification performance of the unsupervised learning model was
+                                  evaluated using the accuracy rate, precision rate, recall rate, and F1 score47 and the calculation formula is as
+                                  Eq. (19). The definition of each parameter in the formula is as follows: TP represents the number of positive
+                                  examples that are correctly classified, FN represents the number of positive examples that are wrongly classified
+                                  as negative examples, TN represents the number of negative examples that are correctly classified, and FP
+                                  represents the number of positive examples that are wrongly classified as positive examples. The higher the
+                                  accuracy rate, the better the overall performance of the algorithm; the higher the precision rate and recall rate,
+                                  the lower the false alarm rate of the algorithm.
+                                                                                                 TP + TN
+                                                                             Accuracy =
+                                                                                           TP + TN + FP + FN
+                                                                                                    TP
+                                                                                    Precision =
+                                                                                                 TP + FP
+                                                                                                              (19)
+                                                                                                   TP
+                                                                                     Recall =
+                                                                                               TP + FN
+                                                                                           Precision × Recall
+                                                                                  F1 = 2 ·
+                                                                                           Precision + Recall
+
+                                  The distribution of experimental data is shown in Table 1. Figure 7 shows the change of the loss function G_loss
+                                  of the generator, the loss function D_loss of the discriminator, and the loss function Q_loss of the classifier in
+
+
+Scientific Reports |   (2025) 15:17001                     | https://doi.org/10.1038/s41598-025-01084-1                                          12
+www.nature.com/scientificreports/
+
+
+                                                  Precision    Recall   F1-score
+                                   Normal         0.957        0.788    0.864
+                                   Botnet         0.940        0.990    0.964
+                                   Brute force    0.971        0.988    0.979
+                                   DoS            0.890        0.987    0.936
+                                   Infiltration   0.994        0.999    0.997
+                                   Portscan       0.996        0.984    0.990
+                                   Web attack     0.979        0.988    0.984
+
+
+                                  Table 2. Detailed results of closed test set multi-classification.
+
+
+
+
+                                  Fig. 8. Confusion matrix for closed test set classification by Info GAN model.
+
+
+
+                                  the Info GAN model with the number of training epochs during the training process of the training set. As
+                                  the number of training rounds increased, the loss function value of the model first gradually decreased, and
+                                  the value between epoch = 305 ~ 360 reached the minimum. In epoch = 400 ~ 700, the value of the loss function
+                                  fluctuated considerably, and then with the increase in the number of training rounds, the value tended to be
+                                  stable and gradually decrease, which indicates that the model was close to convergence. Overall, the value of
+                                  G_loss changes less than the other two, and the value of D_loss changes the most.
+                                      This study first examined the classification performance of the Info GAN model under the closed set
+                                  condition. The Info GAN model adopted Adam as the optimizer with a learning rate of 0.0002, and the loss
+                                  function of the generator and classification network Q was categorical-crossentropy. The loss function of the
+                                  discriminator was binary-crossentropy, and the activation function used by the model was SoftMax. The number
+                                  of latent vector categories was set to 7. The classification performance evaluation and confusion matrix of the
+                                  intrusion traffic classification model based on Info GAN are shown in Table 2 and Fig. 8. The classification of the
+                                  closed set was carried out using all the data in Table 1. Table 2 shows the evaluation results of the classification
+                                  performance of various types of traffic according to the precision rate, recall rate and F1 score, and the maximum
+                                  value on the evaluation criteria of each category is bolded. Compared with other existing intrusion detection
+                                  schemes, the performance of the proposed model shows both advantages and potential areas for improvement.
+                                  Traditional machine-learning-based intrusion detection methods often rely on manual feature engineering and
+                                  may have limited generalization ability. For example, decision-tree-based models may not be able to capture
+                                  complex non-linear relationships in traffic data, resulting in lower classification accuracy, especially when
+                                  dealing with new or mutated intrusion traffic patterns. Deep-learning-based methods, although powerful in
+                                  feature extraction, also have their drawbacks. Some supervised deep-learning models are prone to overfitting,
+                                  which can lead to a significant drop in accuracy when applied to open-set scenarios where unknown traffic is
+                                  present. Unsupervised deep-learning algorithms, while able to learn from unlabeled data, usually have lower
+                                  classification accuracy compared to supervised counterparts in detecting known intrusion traffic. In contrast,
+                                  the Info GAN-based intrusion traffic classification model proposed in this paper has the potential to overcome
+                                  some of these limitations. Its ability to learn latent vectors in an unsupervised manner allows it to better adapt
+                                  to different traffic distributions. However, as shown in the closed-set experiments, there are still issues to be
+                                  addressed, such as the relatively poor performance in classifying normal traffic, which will be further analyzed
+                                  in the following sections.
+
+
+Scientific Reports |   (2025) 15:17001                        | https://doi.org/10.1038/s41598-025-01084-1                                        13
+www.nature.com/scientificreports/
+
+
+                                       However, in the closed-set experiments, the performance of the “Normal” class is relatively poor. This
+                                  phenomenon can be explained from two aspects: data characteristics and the model’s classification decision
+                                  range. From the perspective of data characteristics, normal traffic has diverse behavior patterns. In the dataset,
+                                  it is grouped into a single class and assigned the same label. This makes it difficult for the model to accurately
+                                  capture its complex features during the learning process. For example, in an actual network environment,
+                                  normal traffic can vary greatly due to different user usage habits and service types. The network traffic
+                                  characteristics during office hours are different from those during non-office hours. But the model treats them
+                                  as the same class, resulting in insufficiently refined learning of normal traffic features and prone to confusion
+                                  in classification. Regarding the model’s classification decision range, the Info GAN model has an overly broad
+                                  classification decision range for normal traffic. To ensure a high recognition rate of normal traffic in the test set,
+                                  the classification decision boundary of the model covers normal traffic with multiple behavior patterns, which
+                                  leads to the distance confusion problem. That is, the distance between normal traffic samples may be greater than
+                                  the distance between normal traffic and unknown traffic. This causes the SoftMax algorithm in the closed-set
+                                  to be over-confident in the classification of normal traffic, misclassifying some unknown traffic that meets the
+                                  distance confusion condition as normal traffic, and thus reducing the recognition recall rate of the “Normal”
+                                  class. For instance, when the features of unknown traffic are similar to those of a certain behavior pattern of
+                                  normal traffic learned by the model, the model may misclassify it as normal traffic.
+                                       The above results show that the intrusion traffic classification model based on Info GAN can effectively
+                                  classify all types of intrusion traffic, and maintain a high classification accuracy rate, with the overall classification
+                                  accuracy rate reaching 96.01%. The model had the highest precision rate for the classification of Portscan
+                                  traffic, reaching 99.6%, and it had the highest recall rate and F1 score for the classification of Infiltration traffic,
+                                  which were 99.9% and 99.7% respectively. The recall rate of Normal traffic was lower than other types of traffic,
+                                  which indicates that more Normal type traffic was misclassified as other types, resulting in confusion between
+                                  Normal traffic and other types of traffic. The closed set recognition performance of the classifier had a strong
+                                  correlation with the open set recognition performance48, and the high-precision closed set recognition effect
+                                  provided more correctly classified samples to participate in the calculation of MAV by the OpenMax algorithm.
+                                  The generalization and accuracy of MAV were improved, which in turn improved the open-set recognition
+                                  performance of the model.
+                                       In the experiment of unknown intrusion traffic detection, six types of intrusion traffic were regarded as
+                                  unknown set traffic, and one type of intrusion traffic was selected as unknown traffic in turn. After determining
+                                  the type of traffic to be selected as the unknown set, the normal traffic of the training set of the closed-set
+                                  classification model and the other 5 types of intrusion traffic data were used as input. Eliminating the traffic was
+                                  used as the unknown set from the training set. When the closed-set classification model reached convergence,
+                                  the OpenMax algorithm in Sect. “Open set detection method based on OpenMax structure” was used to adjust
+                                  the AV of the sample, and to introduce the probability of unknown categories. A good unknown traffic detection
+                                  model should have both high classification accuracy for known traffic and a high detection rate for unknown
+                                  traffic. The open-set traffic of the model included traffic types belonging to closed-set training and unknown
+                                  traffic types. The open-set was used to evaluate the performance of the intrusion traffic detection models with
+                                  activation functions SoftMax and OpenMax to test their ability to classify known traffic and the ability to detect
+                                  unknown traffic.
+                                       The experiment sets up the set of candidate values of hyperparameters η and α, as shown in Eq. (20). Figure 9
+                                  shows the classification accuracy of intrusion detection classification model based on the OpenMax algorithm
+                                  on the open test set under all hyperparameter values.
+                                       In each picture, the open test set contains different types of unknown traffic, with the unknown traffic
+                                  category indicated in the title of the picture. In Fig. 9a, the unknown flow detection model used the Euclidean
+                                  distance to calculate the distance value between the sample AV and this type of MAV; in Fig. 9b, the unknown
+                                  f﻿low detection model used the cosine distance to calculate the above distance.
+                                                                         η= {2500 + 2500N } , N ∈ [0, 11]
+                                                                                                          (20)
+                                                                                  α = {4, 5, 6}
+
+                                  Figure 9 illustrates that the values of hyperparameters η and α both affect the test accuracy of the open set. From
+                                  Fig. 9, the following conclusions can be drawn:
+
+                                  (1) When the alpha rank α remains unchanged, and when the tail size η is η ∈ [2500, 17500], the detection ac-
+                                      curacy of the model for most unknown traffic fluctuates in different magnitudes. In this interval, the model
+                                      obtains the maximum value of the detection rate of unknown traffic. As the value of the tail size continues
+                                      to increase, the detection accuracy of the model for unknown traffic decreases. This shows that when the
+                                      tail size is too large, the model enters a state of overfitting, and traffic classification becomes overconfident.
+                                      This makes the model misclassify more unknown class traffic as known classes.
+                                  (2) When the value of alpha rank is different, the detection accuracy curve has a similar trend of change, which
+                                      is especially apparent for the unknown types of models such as DoS, Web attack and PortScan. When
+                                      η ∈ [17500, 30000], the unknown detection rate of the model at α=6 was higher than the other two, and
+                                      the slope of the curve descent was gentler. When α=6, the model had the highest unknown detection rate
+                                      for most types of unknown traffic. This shows that with the increase of alpha rank, the stability of the model
+                                      gradually increases, and the performance of open set detection and recognition also improves.
+
+                                  Figure 10 shows the highest detection rates of the OpenMax model using Euclidean and cosine distances for
+                                  different unknown flows. When the model used the cosine distance to calculate the distance between the AV of
+
+
+Scientific Reports |   (2025) 15:17001                 | https://doi.org/10.1038/s41598-025-01084-1                                                     14
+www.nature.com/scientificreports/
+
+
+
+
+                                  Fig. 9. The effect of hyperparameters on accuracy. (a) The effect of hyperparameters on accuracy (Euclidean
+                                  distance). (b) The effect of hyperparameters on accuracy (Cosine distance).
+
+
+
+                                  the sample and the MAV of the class, the highest detection accuracy for all types of unknown traffic was higher
+                                  than that using the Euclidean distance. Therefore, it can be concluded that the cosine distance is suitable for
+                                  unknown traffic detection models. Based on the above discussion, the most suitable hyperparameter values and
+                                  distance types for each unknown traffic were selected according to the model’s detection accuracy for unknown
+                                  traffic, with the results shown in Table 3.
+
+
+
+Scientific Reports |   (2025) 15:17001               | https://doi.org/10.1038/s41598-025-01084-1                                             15
+www.nature.com/scientificreports/
+
+
+
+
+                                  Fig. 10. Influence of distance type on detection accuracy.
+
+
+
+                                   Unknown traffic type   Alpha rank    Tail size   Distance type
+                                   Botnet                 6             12,500      Cosine
+                                   Brute force            4             5000        Cosine
+                                   DoS                    6             2500        Cosine
+                                   Infiltration           5             7500        Cosine
+                                   Portscan               6             7500        Cosine
+                                   Web attack             6             17,500      Cosine
+
+
+                                  Table 3. Hyperparameter selection results.
+
+
+
+                                                          SoftMax                                       OpenMax
+                                   Unknown traffic type   Accuracy     Precision    Recall   F1-score   Accuracy   Precision   Recall   F1-score
+                                   Botnet                 0.814        0.749        0.812    0.768      0.847      0.881       0.846    0.855
+                                   Brute force            0.837        0.752        0.839    0.786      0.909      0.916       0.910    0.912
+                                   DoS                    0.818        0.742        0.814    0.769      0.899      0.904       0.899    0.900
+                                   Infiltration           0.795        0.716        0.794    0.749      0.793      0.873       0.794    0.811
+                                   Portscan               0.768        0.744        0.770    0.734      0.905      0.920       0.905    0.907
+                                   Web attack             0.817        0.734        0.819    0.770      0.835      0.900       0.836    0.849
+
+
+                                  Table 4. Performance evaluation of Open-set detection for SoftMax and OpenMax models.
+
+
+
+                                      Since the SoftMax algorithm does not perform computations for unknown class probabilities, its performance
+                                  is not affected by hyperparameters. Selecting the corresponding hyperparameters according to Table 3 and
+                                  evaluating the unknown traffic detection performance of the models based on OpenMax and SoftMax. Table 4
+                                  and Fig. 11 show the accuracy, precision, recall, and F1 scores of the two models for different types of unknown
+                                  traffic detection results. It should be noted that the open set contains different types of unknown traffic and
+                                  normal traffic and known types of attack traffic. The evaluation results mentioned above are a comprehensive
+                                  evaluation of the known traffic classification performance and unknown traffic detection performance of the
+                                  model. Each row in Table 4 represents the detection performance of SoftMax and OpenMax-based models for
+                                  different types of unknown traffic. The data marked in bold indicate the maximum value of each column of
+                                  data in the table. It indicates that the model has the best classification performance for this type of open set, The
+                                  following conclusions can be drawn from Table 4 and Fig. 11.
+                                      The overall performance of the OpenMax-based open-set detection traffic model is better than the SoftMax-
+                                  based model and, with the exception when the unknown traffic type is Infiltration, the accuracy rates of the two
+                                  models are similar. In other cases, the evaluation results of the OpenMax-based model for different types of
+                                  unknown traffic are higher than that of the SoftMax-based model.
+                                      It can be seen from the results in Fig. 8 that the SoftMax algorithm can classify traffic of known types with
+                                  high precision. The reason for the performance degradation, such as the classification accuracy of SoftMax-
+                                  based models, is the misclassification of unknown types of traffic. This shows that the OpenMax algorithm is
+                                  effective in detecting unknown traffic, meaning that the model can detect unknown traffic while maintaining
+                                  good classification performance for known types of traffic.
+
+Scientific Reports |   (2025) 15:17001                    | https://doi.org/10.1038/s41598-025-01084-1                                             16
+www.nature.com/scientificreports/
+
+
+
+
+                                  Fig. 11. Performance evaluation of Open-set detection for SoftMax and OpenMax models.
+
+
+
+                                                          Normal                  Botnet                   Brute force             DoS
+                                   Unknown type   Model   Pre     Rec     F1      Pre      Rec     F1      Pre     Rec     F1      Pre     Rec     F1
+                                                  S       0.479   0.941   0.635   –        –       –       0.957   0.981   0.969   0.969   0.797   0.874
+                                   Botnet
+                                                  O       0.678   0.866   0.761   –        –       –       0.968   0.735   0.836   0.999   0.743   0.852
+                                                  S       0.544   0.927   0.685   0.980    0.991   0.985   –       –       –       0.965   0.972   0.969
+                                   Brute force
+                                                  O       0.760   0.877   0.814   0.949    0.913   0.931   –       –       –       0.996   0.917   0.955
+                                                  S       0.477   0.844   0.610   0.919    0.992   0.954   0.823   0.995   0.901   –       –       –
+                                   DoS
+                                                  O       0.737   0.851   0.790   0.939    0.960   0.949   0.927   0.977   0.952   –       –       –
+                                                  S       0.417   0.696   0.522   0.933    0.997   0.964   0.844   0.993   0.912   0.891   0.971   0.929
+                                   Infiltration
+                                                  O       0.825   0.514   0.633   0.936    0.885   0.910   0.948   0.735   0.828   0.996   0.824   0.902
+                                                  S       0.400   0.934   0.560   0.977    0.570   0.720   0.944   0.990   0.966   0.990   0.923   0.955
+                                   Portscan
+                                                  O       0.823   0.879   0.850   0.951    0.782   0.858   0.959   0.964   0.961   0.998   0.839   0.912
+                                                  S       0.465   0.788   0.585   0.905    0.997   0.949   0.886   0.993   0.936   0.896   0.972   0.932
+                                   Web attack
+                                                  O       0.903   0.594   0.717   0.963    0.840   0.898   0.960   0.732   0.831   0.994   0.840   0.911
+                                                          Infiltration            Portscan                 Web attack              Unknown
+                                   Unknown type   Model   Pre     Rec     F1      Pre      Rec     F1      Pre     Rec     F1      Pre     Rec     F1
+                                                  S       0.995   0.997   0.996   0.994    0.979   0.986   0.851   0.989   0.915   0.000   0.000   0.000
+                                   Botnet
+                                                  O       1.000   0.991   0.995   1.000    0.967   0.983   0.971   0.892   0.930   0.548   0.731   0.626
+                                                  S       0.998   0.997   0.998   0.993    0.990   0.991   0.781   0.995   0.875   0.000   0.000   0.000
+                                   Brute force
+                                                  O       1.000   0.989   0.994   1.000    0.980   0.990   0.981   0.949   0.965   0.728   0.743   0.735
+                                                  S       0.996   0.997   0.997   0.992    0.990   0.991   0.987   0.882   0.931   0.000   0.000   0.000
+                                   DoS
+                                                  O       1.000   0.983   0.991   1.000    0.965   0.982   0.986   0.847   0.911   0.738   0.706   0.722
+                                                  S       –       –       –       0.959    0.990   0.974   0.969   0.909   0.938   0.000   0.000   0.000
+                                   Infiltration
+                                                  O       –       –       –       1.000    0.926   0.962   0.986   0.790   0.877   0.417   0.887   0.567
+                                                  S       0.997   0.997   0.997   –        –       –       0.903   0.976   0.938   0.000   0.000   0.000
+                                   Portscan
+                                                  O       1.000   0.980   0.990   –        –       –       0.985   0.911   0.947   0.728   0.977   0.834
+                                                  S       0.993   0.998   0.996   0.994    0.988   0.991   –       –       –       0.000   0.000   0.000
+                                   Web attack
+                                                  O       1.000   0.983   0.992   1.000    0.935   0.966   –       –       –       0.477   0.924   0.629
+
+
+                                  Table 5. Detailed results of open-set detection of SoftMax and OpenMax models.
+
+
+
+                                      Table 5 shows the detailed detection results of the SoftMax-based and OpenMax-based models on the open
+                                  set data. The first column of the table represents the type of unknown traffic in the open set. Model “S” indicates
+                                  the detection result of the SoftMax-based model, and model “O” indicates the detection result of the OpenMax-
+                                  based model. The bolded “Normal, Botnet, …, Web attack” etc. represents the classification results of known
+                                  traffic in the open set. There are corresponding unknown traffic in the open set, so when this type of traffic is
+                                  unknown traffic, the classification result is represented by “–” and “Unknown” represents the detection result of
+
+Scientific Reports |   (2025) 15:17001                | https://doi.org/10.1038/s41598-025-01084-1                                                         17
+www.nature.com/scientificreports/
+
+
+                                  the model on the unknown traffic in the open set. “Pre” means Precision, “Rec” means Recall, and “F1” means
+                                  F1 score. Combining Tables 2 and 5, the following conclusions can be drawn:
+
+                                  (1) The SoftMax-based model achieved a classification accuracy of 0.957 for normal traffic in the closed set
+                                      classification test. In contrast, the model’s classification accuracy for normal traffic in the open set classi-
+                                      fication test dropped significantly. However, the recall rate remained high, and the classification accuracy
+                                      of other known types of traffic did not drop significantly. This shows that the SoftMax-based model mis-
+                                      classified the unknown traffic in the open set as normal traffic, which resulted in a significant drop in the
+                                      classification accuracy of only normal traffic.
+                                  (2) The model based on OpenMax has a detection recall rate of over 70% for various types of unknown traffic.
+                                      When the unknown traffic type is Portscan, the model has the highest detection recall rate of unknown
+                                      classes, 97.7%. This shows that the model can effectively detect traffic types that do not appear in the train-
+                                      ing set and identify different types of unknown traffic. However, the detection accuracy of unknown classes
+                                      was generally low, indicating that although the model can accurately detect unknown types of traffic from
+                                      the open set, it also misclassifies known types of traffic as unknown traffic, resulting in false alarms.
+                                  (3) The recall rate of the SoftMax-based model for known types of traffic was generally higher than that of the
+                                      OpenMax-based model, indicating that the former has better classification performance for known traffic
+                                      than the latter. OpenMax-based models introduce probabilistic estimates for unknown traffic, but also lead
+                                      to false alarms for unknown types of traffic. Compared with the former, the classification performance of
+                                      known types of traffic was degraded, although the model still can effectively identify and distinguish known
+                                      types of traffic.
+
+                                  Figure 12 shows the confusion matrix for the OpenMax-based model for the detection and classification of open-
+                                  set traffic. From the confusion matrix, the model can detection different types of open sets at the simultaneously,
+                                  but there are false alarms in the detection of unknown traffic, i.e., known traffic is misclassified as unknown
+                                  traffic. When the unknown traffic is Infiltration and Web attack, the false alarm rate is the highest. According to
+                                  Eq. (20), when the unknown traffic types are Infiltration and Web attack, the false positive rates (FPR) of the two
+                                  models are 20.3% and 17.1%, respectively. When the unknown traffic is Botnet, Brute force, or DoS, the model
+                                  confuses the identification of some unknown traffic and normal traffic. This problem can be solved by using a
+                                  fine-grained classification method, as described in Sect. “Abnormal traffic detection and classification system
+                                  and performance analysis”.
+                                      This section proposes an OpenMax-based Info GAN model, which can detect and classify open-set traffic.
+                                  The model can efficiently classify known classes of traffic (normal traffic and known types of attack traffic).
+                                  Compared with the closed-set model using the SoftMax algorithm, the OpenMax model introduces an unknown
+                                  class activation vector, adjusts the classification probability, and can detect unknown class traffic.
+
+
+
+
+                                  Fig. 12. Confusion matrix for open set detection of OpenMax model.
+
+
+Scientific Reports |   (2025) 15:17001                | https://doi.org/10.1038/s41598-025-01084-1                                                18
+www.nature.com/scientificreports/
+
+
+
+
+                                  Fig. 13. O-S open set traffic detection classification model structure.
+
+
+
+                                                  O-S
+                                   Model          Accuracy    Precision   Recall   F1-score
+                                   Botnet         0.885       0.893       0.883    0.882
+                                   Brute force    0.901       0.912       0.902    0.895
+                                   DoS            0.912       0.921       0.911    0.911
+                                   Infiltration   0.893       0.891       0.894    0.886
+                                   Portscan       0.930       0.934       0.929    0.930
+                                   Web attack     0.908       0.909       0.909    0.903
+
+
+                                  Table 6. Performance evaluation of O-S open set detection model.
+
+
+
+                                  O-S open-set traffic detection classification model and performance analysis
+                                  By comparing the performance of the two models in Table 5, it was found that the SoftMax-based model had
+                                  better classification performance for known types of traffic than the OpenMax-based model, but the SoftMax
+                                  algorithm could not detect unknown types of traffic that have not appeared in the training set. The OpenMax-
+                                  based model can detect unknown types of traffic, but due to the introduction of probability estimation of
+                                  unknown types, the model demonstrates different degrees of false alarms under different open sets, and the
+                                  ability to identify known types of traffic was reduced. In response to this problem, this section proposes an
+                                  open-set detection method that combines SoftMax and OpenMax algorithms, namely the O-S open-set traffic
+                                  detection and classification model.
+                                      The structure of the O-S open-set traffic detection and classification model is shown in Fig. 13. The principle
+                                  is to play the respective advantages of the open-set detection model and the closed-set intrusion classification
+                                  model, that is, the high classification accuracy of the SoftMax algorithm for known traffic and the high-precision
+                                  detection rate of the OpenMax algorithm for unknown traffic. The false alarm defect of OpenMax algorithm
+                                  is improved by introducing SoftMax algorithm. In a network environment with unknown intrusion traffic, the
+                                  closed-set intrusion traffic classification model based on Info GAN and the open-set detection model based
+                                  on OpenMax was first trained according to the method shown in Fig. 4. The O-S open-set detection traffic
+                                  classification model uses the above two models simultaneously for intrusion detection and classification.
+                                      Known traffic and labels and unknown traffic and labels are composed of a and b, as shown in Fig. 13. Steps
+                                  a1, a2 indicate that the open-set traffic was first classified, and unknown traffic was detected using the OpenMax-
+                                  based open-set intrusion detection model. The classification result of this part of unknown traffic showed a false
+                                  alarm problem, i.e., some known traffic was misclassified as unknown traffic, resulting in poor identification
+                                  performance.
+                                      The unknown traffic and labels output by step a2 are input into the closed-set Info GAN intrusion traffic
+                                  classification model trained with the same training set, namely b1. From the data conclusions in Table 5, it
+                                  can be seen that the misclassification of unknown traffic by the SoftMax-based model is mainly normal traffic.
+                                  Therefore, step b2 discards the result that the closed set model is judged to be normal, i.e., if the judgment result
+                                  is normal traffic, the original label is retained and classified as unknown type traffic. Step b3 indicates that the
+                                  results judged to be other types of known traffic are retained, the original unknown label is replaced, and this
+                                  part of the traffic is divided into the known traffic result according to the new label.
+                                      In the O-S open-set traffic detection and classification model, the unknown traffic is first detected by the
+                                  OpenMax-based open-set detection model, and then the results are input into the closed-set Info GAN model to
+                                  use SoftMax to remove false-alarm misclassified traffic. Part of the known class traffic is identified and classified
+                                  by the OpenMax-based open-set detection model, and the rest comes from the adjustment, the identification
+                                  and classification of the false-alarm traffic by the closed-set Info GAN model.
+                                      Table 6 and Fig. 14 show the accuracy, precision, recall, and F1 scores of the O-S model for different types
+                                  of unknown traffic detection results. Table 8 shows the detailed results of the O-S model for classification and
+                                  detection on the open set. Figure 15 shows the confusion matrix for O-S model detection and classification of
+                                  open set traffic. Comparing and observing Tables 4, 6, 5, and 7, the following conclusions can be drawn:
+
+
+Scientific Reports |   (2025) 15:17001                       | https://doi.org/10.1038/s41598-025-01084-1                                          19
+www.nature.com/scientificreports/
+
+
+
+
+                                  Fig. 14. Performance evaluation of the O-S open set detection model.
+
+
+
+
+                                  Fig. 15. Confusion matrix for open set detection of O-S model.
+
+
+
+                                  (1) The overall performance of the O-S model was better than that of the OpenMax-based model. Compar-
+                                      ing Tables 4 and 6, when the unknown traffic was Brute force, the performance of the two was similar. In
+                                      the classification and detection of other types of open sets, the performance of the O-S model was better
+                                      than that of the OpenMax model. The O-S model had the most obvious improvement in the classification
+                                      and detection performance of the open set with unknown traffic type of Infiltration, and the classification
+                                      accuracy rate increased from 79.3% to 89.3%. The accuracy, precision, and recall rate of the O-S open set
+                                      classification detection model were above 88%, which shows that the SoftMax algorithm to deal with false
+                                      alarm traffic can effectively solve the defects of the OpenMax algorithm and reduce the error of known
+                                      traffic. classification, and improved the performance of the model.
+                                  (2) Comparing the data in Tables 5 and 7, it can be found that the precision rate of the O-S model for unknown
+                                      traffic detection was higher than that of the OpenMax-based model, indicating that the number of known
+
+Scientific Reports |   (2025) 15:17001               | https://doi.org/10.1038/s41598-025-01084-1                                             20
+www.nature.com/scientificreports/
+
+
+                                                  Normal                   Botnet                   Brute force             DoS
+                                   Unknown type   Pre      Rec     F1      Pre      Rec     F1      Pre     Rec     F1      Pre     Rec     F1
+                                   Botnet         0.678    0.866   0.761   –        –       –       0.957   0.981   0.969   0.969   0.803   0.878
+                                   Brute force    0.760    0.877   0.814   0.953    0.995   0.974   –       –       –       0.965   0.972   0.969
+                                   DoS            0.737    0.851   0.790   0.918    0.991   0.953   0.852   0.995   0.918   –       –       –
+                                   Infiltration   0.825    0.514   0.633   0.932    0.997   0.963   0.844   0.993   0.912   0.891   0.971   0.929
+                                   Portscan       0.823    0.879   0.850   0.951    0.845   0.895   0.941   0.990   0.965   0.998   0.844   0.914
+                                   Web attack     0.903    0.594   0.717   0.907    0.997   0.950   0.886   0.993   0.936   0.896   0.972   0.932
+                                                  Infiltration             Portscan                 Web attack              Unknown
+                                   Unknown type   Pre      Rec     F1      Pre      Rec     F1      Pre     Rec     F1      Pre     Rec     F1
+                                   Botnet         0.995    0.997   0.996   0.994    0.979   0.986   0.854   0.977   0.912   0.806   0.581   0.675
+                                   Brute force    0.998    0.997   0.998   0.994    0.990   0.992   0.781   0.995   0.875   0.933   0.491   0.643
+                                   DoS            0.998    0.997   0.998   0.995    0.989   0.992   0.985   0.873   0.926   0.965   0.681   0.799
+                                   Infiltration   –        –       –       0.959    0.990   0.974   0.969   0.909   0.938   0.817   0.886   0.850
+                                   Portscan       0.997    0.997   0.997   –        –       –       0.905   0.975   0.939   0.923   0.977   0.949
+                                   Web attack     0.993    0.998   0.996   0.994    0.988   0.991   –       –       –       0.785   0.822   0.803
+
+
+                                  Table 7. Detailed results of O-S model open set detection.
+
+
+
+                                      traffic misclassified as unknown reduced. Figure 15 shows that compared with the OpenMax-based model,
+                                      the number of false alarm traffic detected by unknown is less. When the unknown traffic is Infiltration and
+                                      Web attack, the false alarm rate reduces from 20.3% and 17.1% to 3.2% and 3.8%.
+                                  (3) Compared with the OpenMax model, the O-S model had similar classification accuracy and recall for
+                                      known traffic. However, when the unknown traffic was Botnet and Brute force, the detection recall rate
+                                      of O-S for unknown traffic dropped significantly. Through the confusion matrix, it was found that in the
+                                      process of detecting and classifying these two open sets, the O-S model misclassifies the unknown traffic
+                                      correctly classified in step a1 as the type of Web attack when performing the detection and classification
+                                      of step b3 in Fig. 13. The preset algorithm prevented the O-S model from misclassifying unknown traffic
+                                      as normal traffic in step b3, but it was difficult to handle the behavior of misclassifying unknown traffic as
+                                      known other types of attack traffic.
+
+                                  To summarize, this section proposes an O-S model, which first performs known traffic classification and
+                                  unknown traffic detection through OpenMax’s method. The traffic judged to be unknown is then input into a
+                                  SoftMax-based closed-set model, using SoftMax to eliminate false alarm traffic for known traffic. Because the
+                                  SoftMax algorithm cannot detect unknown traffic, it misclassified unknown traffic as normal traffic. Therefore,
+                                  when classifying the open set with the SoftMax model, the model’s label classified as normal traffic should be
+                                  ignored to avoid misclassification of real unknown traffic. The O-S model detected unknown traffic in the open
+                                  set with better overall performance than that of the OpenMax model by reducing the number of false alarm
+                                  traffic and improving the accuracy of unknown traffic detection.
+
+                                  Abnormal traffic detection and classification system and performance analysis
+                                  This section proposes an anomaly traffic detection and classification system, which combines the advantages of
+                                  unsupervised learning and OpenMax algorithm based on anomaly detection technology, so that the system has
+                                  the function of anomaly detection. Given that the detected unknown traffic is recorded, and the Info GAN model
+                                  does not need to label the traffic, the next time the same type of traffic is encountered, it was processed by the
+                                  method of known class traffic classification. That is, the classification model was retrained by using the updated
+                                  intrusion traffic database to expand the intrusion traffic categories that can be classified by the model. When the
+                                  same type of intrusion traffic is encountered later, the model can classify it as a known traffic class. The feature
+                                  of anomaly detection technology is that the system only records normal traffic and behavior and detects the
+                                  deviation between normal traffic and intrusion traffic. By observing the confusion matrices in Figs. 12 and 15,
+                                  it is found that even when the model learns the characteristics of normal traffic and known intrusion traffic, the
+                                  OpenMax-based and O-S models still misclassify some unknown traffic as normal traffic. In anomaly detection
+                                  technology, this situation leads to the missed alarm of intrusion traffic, and an effective anomaly detection model
+                                  cannot be established, thus bringing the risk of intrusion to the user system.
+                                       The reason for the missing alarm problem is that Table 1 follows the same traffic type division method as the
+                                  CICIDS2017 data set. It categorizes normal traffic in the training set into a single class and labels it with the same
+                                  label. Normal traffic may have multiple behavioral patterns. For the Info GAN model with high classification
+                                  accuracy for normal traffic, its classification decision range usually covers normal traffic with multiple behavior
+                                  patterns. Figure 16a shows the above situation, i.e., the range of the model’s classification decision for normal
+                                  traffic is too wide, which can ensure a high recognition rate of the model for normal traffic in the test set, but
+                                  also leads to the distance confusion problem. The distance confusion problem is reflected in the Info GAN model
+                                  that the distance between normal traffic may be greater than the distance between normal traffic and unknown
+                                  traffic49. In this case, the SoftMax algorithm of closed sets is overconfident in the classification of normal traffic.
+
+
+
+Scientific Reports |   (2025) 15:17001                    | https://doi.org/10.1038/s41598-025-01084-1                                               21
+www.nature.com/scientificreports/
+
+
+
+
+                                  Fig. 16. The impact of single class and fine-grained classification on model classification performance.
+
+
+
+                                   Data type   Quantity (training)   Quantity (test)   Quantity (open set)
+                                   Normal      5743                  28,511            3058
+                                   Attack      –                     –                 19,855
+
+
+                                  Table 8. Data distribution of abnormal traffic detection and classification system.
+
+
+
+                                  Unknown traffic that meets the distance confusion problem is misclassified as normal traffic, which eventually
+                                  leads to a low detection recall rate for unknown traffic.
+                                      This section proposes a fine-grained classification-based approach to address distance confusion. That is, by
+                                  clustering normal traffic into different subclasses, normal traffic with similar behavior patterns can be clustered
+                                  together50. Label each subclass with a different label and train the Info GAN model under the closed set using
+                                  normal traffic with subclass labels. This subclass label is characterized by evaluating the model’s performance for
+                                  each subclass classification of normal traffic based on the subclass label during training and testing of the closed-
+                                  set model. In the classification and detection of open-set traffic, when the model is confused with the subclass
+                                  classification of normal traffic, the recognition performance of the model for normal traffic is not degraded.
+                                  For example, the model misclassifies normal traffic belonging to the first subclass in the open set as the second
+                                  subclass, but both of the above two subclasses belong to the labels of normal traffic, and both are regarded as
+                                  normal traffic labels when evaluating the open set. The purpose of the above method is to limit the scope of the
+                                  Info GAN model’s classification decision for normal traffic, and to make the model learn more fine-grained
+                                  features of normal traffic by classifying subclass traffic. When the model converges on the fine-grained-based
+                                  normal traffic training set, its classification decision range can be represented by Fig. 16b. At this time, the
+                                  model can accurately classify each subclass of normal traffic and ensure that the distance between normal traffic
+                                  of the same subclass is smaller than the distance between normal traffic and unknown traffic, i.e., the distance
+                                  confusion problem is eliminated.
+                                      The datasets used in the anomaly detection experiments based on fine-grained classification are shown in
+                                  Table 8. The first column of normal traffic in Table 8 is used to train the Info GAN model under the closed set,
+                                  the label of normal traffic is set to 0, and the label has different numbers of sub-labels to train the Info GAN
+                                  model. The open set in the third column includes normal traffic and attack traffic, and the labels are set to 0 and
+                                  1, respectively. The attack traffic includes the six types of intrusion traffic shown in Table 1. According to Eq. (2),
+                                  the openness of the dataset is 0.5. In the unknown traffic set, the attack traffic in the open set all comes from the
+                                  training set intrusion traffic in Table 1, and the attack traffic in the open set all comes from the open set intrusion
+                                  traffic in Table 1. In this way, it can ensure that the proportion of various types of intrusion traffic data in the
+                                  attack traffic is similar and the distribution is balanced to test whether the anomaly detection model can detect
+                                  all types of intrusion traffic.
+                                      In order to achieve a reasonable and effective fine-grained classification of normal traffic, a PCA visualization
+                                  operation was performed on normal traffic data. Figure 17 shows a PCA scatter plot for normal traffic. It can
+                                  be judged from Fig. 17 that normal traffic can be divided into at least five sub-categories. Set the number of
+                                  subclasses to 5 ~ 10 and use the unsupervised clustering algorithm K-means to cluster the normal traffic in the
+                                  test set and the open set to obtain the subclass label of each traffic, which is used to test the Info GAN model
+                                  classification performance for subclass traffic. In tests on the open set, Info GAN classifies normal traffic by
+                                  subclass labels. However, in the final performance evaluation, as long as the Info GAN model can classify normal
+                                  traffic into one of the subclass labels, it is considered that the model has correctly classified the normal traffic.
+                                  That is, the fine-grained classification of normal traffic only improves the performance of the Info GAN model
+                                  but does not participate in the performance evaluation of the Info GAN. The number of subclasses can be
+                                  thought of as a hyperparameter on par with tail size η and alpha rank α.
+                                      Figure 18 shows the structure of the fine-grained anomaly detection model. The experimental process
+                                  of anomaly detection based on fine-grained classification is as follows: First, the Info GAN model under the
+
+
+Scientific Reports |   (2025) 15:17001                   | https://doi.org/10.1038/s41598-025-01084-1                                                22
+www.nature.com/scientificreports/
+
+
+
+
+                                  Fig. 17. Two-dimensional characteristic distribution of normal flow after PCA processing.
+
+
+
+
+                                  Fig. 18. Structure of an abnormal traffic detection model based on fine-grained classification.
+
+
+
+                                  condition of closed set was trained through the training set and test set of Normal type traffic in Table 8, and the
+                                  Kmeans algorithm51 was used to perform unsupervised clustering and summarization according to the number
+                                  of subclasses. Subclass labels were labeled, and the processed Normal traffic was input into the Info GAN model
+                                  for training, and the activation method adopted SoftMax. It should be noted that the labels of subclass traffic
+                                  were only used for model training, not for evaluating the model’s performance. When the model converges, the
+                                  test set of Normal traffic was used to calculate the MAV for each subclass of traffic. According to the OpenMax
+                                  algorithm in Sect. “Open set detection method based on OpenMax structure”, the training of the Info GAN
+                                  model under the condition of the open set was carried out. The unknown traffic dataset containing normal traffic
+                                  and various types of attack traffic in Table 1 was used as an open set to test the model’s performance. When the
+                                  abnormal traffic detection model converges, the model’s performance was evaluated by the open set. Figure 18
+                                  shows the basic structure of the fine-grained anomaly detection model.
+                                      Table 9 shows the effects of the number of normal traffic subclasses, tail size, and alpha rank on the accuracy
+                                  of the InfoGAN model for detecting unknown traffic. Among them, the first column of data represents the
+                                  normal traffic sub-category number s. The second column of data represents alpha rank α. “0.5 k ~ 20.5 k”
+                                  represents the tail size η in turn. The data in the table represents the classification accuracy of the Info GAN
+                                  model for the open set traffic, including the classification of normal traffic and the detection of unknown traffic.
+                                  To select the optimal value of the parameters, the experiment sets the number of subclasses of normal traffic to
+                                  be 5 ~ 10, and the values of tail size and alpha rank are adjusted as follows: η= {500 + 2000N } , N ∈ [0, 10] ,
+                                  α = {1, 2, 3, 4, 5} according to the performance of the model in Fig. 9. When calculating the sample AV and
+                                  MAV, the cosine distance was uniformly used. The bold data in the table represents the maximum value of the
+                                  model detection accuracy in the case of the number of subclasses.
+                                      The following conclusions can be drawn from the data in Table 9: (1) When the number of subclasses and
+                                  alpha rank are fixed, as the tail size increases, the detection accuracy of the model increases continuously. The
+                                  accuracy of all models reaches the maximum value at the tail size η ≤ 10.5k, and then the accuracy of the model
+                                  does not improve as the tail size increases. (2) When the number of subclasses of normal traffic is s = 7, alpha
+                                  rank α = 3, and tail size η=10.5k, the detection accuracy of the model is the highest among all models, reaching
+
+Scientific Reports |   (2025) 15:17001                | https://doi.org/10.1038/s41598-025-01084-1                                                23
+www.nature.com/scientificreports/
+
+
+                                   s     α   0.5 k    2.5 k    4.5 k   6.5 k   8.5 k   10.5 k   12.5 k   14.5 k   16.5 k   18.5 k   20.5 k
+                                         1   0.218    0.294    0.397   0.478   0.549   0.596    0.596    0.596    0.596    0.596    0.596
+                                         2   0.233    0.301    0.436   0.477   0.513   0.556    0.556    0.556    0.556    0.556    0.556
+                                   5     3   0.232    0.296    0.394   0.460   0.486   0.498    0.498    0.498    0.498    0.498    0.498
+                                         4   0.223    0.290    0.365   0.443   0.453   0.461    0.461    0.461    0.461    0.461    0.461
+                                         5   0.214    0.276    0.295   0.317   0.330   0.336    0.336    0.336    0.336    0.336    0.336
+                                         1   0.230    0.422    0.484   0.572   0.634   0.678    0.678    0.678    0.678    0.678    0.678
+                                         2   0.277    0.422    0.482   0.521   0.573   0.601    0.601    0.601    0.601    0.601    0.601
+                                   6     3   0.279    0.415    0.446   0.464   0.488   0.516    0.516    0.516    0.516    0.516    0.516
+                                         4   0.235    0.405    0.423   0.438   0.447   0.454    0.454    0.454    0.454    0.454    0.454
+                                         5   0.215    0.357    0.390   0.401   0.411   0.417    0.417    0.417    0.417    0.417    0.417
+                                         1   0.272    0.494    0.555   0.602   0.672   0.707    0.707    0.707    0.707    0.707    0.707
+                                         2   0.369    0.556    0.586   0.687   0.774   0.822    0.822    0.822    0.822    0.822    0.822
+                                   7     3   0.371    0.558    0.644   0.743   0.867   0.882    0.882    0.882    0.882    0.882    0.882
+                                         4   0.366    0.553    0.630   0.722   0.805   0.852    0.852    0.852    0.852    0.852    0.852
+                                         5   0.348    0.543    0.582   0.657   0.719   0.756    0.756    0.756    0.756    0.756    0.756
+                                         1   0.291    0.399    0.433   0.497   0.620   0.684    0.684    0.684    0.684    0.684    0.684
+                                         2   0.323    0.429    0.524   0.675   0.744   0.779    0.779    0.779    0.779    0.779    0.779
+                                   8     3   0.338    0.434    0.561   0.698   0.759   0.785    0.785    0.785    0.785    0.785    0.785
+                                         4   0.327    0.435    0.542   0.670   0.748   0.778    0.778    0.778    0.778    0.778    0.778
+                                         5   0.312    0.425    0.503   0.580   0.680   0.731    0.731    0.731    0.731    0.731    0.731
+                                         1   0.242    0.322    0.392   0.439   0.438   0.438    0.438    0.438    0.438    0.438    0.438
+                                         2   0.308    0.618    0.735   0.737   0.737   0.737    0.737    0.737    0.737    0.737    0.737
+                                   9     3   0.315    0.662    0.789   0.795   0.795   0.795    0.795    0.795    0.795    0.795    0.795
+                                         4   0.311    0.644    0.755   0.761   0.760   0.760    0.760    0.760    0.760    0.760    0.760
+                                         5   0.301    0.604    0.692   0.697   0.697   0.697    0.697    0.697    0.697    0.697    0.697
+                                         1   0.323    0.453    0.551   0.558   0.558   0.558    0.558    0.558    0.558    0.558    0.558
+                                         2   0.350    0.591    0.711   0.715   0.714   0.714    0.714    0.714    0.714    0.714    0.714
+                                   10    3   0.359    0.655    0.815   0.814   0.814   0.814    0.814    0.814    0.814    0.814    0.814
+                                         4   0.358    0.655    0.822   0.825   0.825   0.825    0.825    0.825    0.825    0.825    0.825
+                                         5   0.354    0.646    0.800   0.807   0.806   0.806    0.806    0.806    0.806    0.806    0.806
+
+
+                                  Table 9. Influence of parameters on the accuracy of anomaly detection classification model.
+
+
+
+                                              Precision       Recall   F1-score
+                                   Normal1    0.985           0.995    0.990
+                                   Normal2    0.998           0.992    0.995
+                                   Normal3    0.993           1.000    0.997
+                                   Normal4    1.000           0.957    0.978
+                                   Normal5    0.998           0.999    0.999
+                                   Normal6    0.995           0.996    0.996
+                                   Normal7    0.983           0.994    0.989
+
+
+                                  Table 10. Fine-grained classification results of closed-set model for normal traffic.
+
+
+
+                                  88.2%. Therefore, the above parameter values are selected for the abnormal traffic detection and classification
+                                  system.
+                                      Table 10 shows the classification results of normal traffic by the Info GAN model based on fine-grained
+                                  classification under the condition of closed set, where Normal1–Normal7 represents 7 sub-labels of normal
+                                  traffic. From Table 10, it can be found that the Info GAN model can accurately identify various types of normal
+                                  traffic, and there is little confusion between them. This shows that normal traffic can indeed be divided into
+                                  different subclasses, and there is a large distance gap between samples of different subclasses.
+                                      Table 11 shows the detection and classification performance of the abnormal traffic detection and classification
+                                  system for open-set traffic. The normal traffic used subclass labels to accurately observe the confusion between
+                                  normal traffic and unknown traffic. To verify the effectiveness of the abnormal traffic detection model, the closed-
+                                  set Info GAN model, whose activation method is SoftMax, was also evaluated on the open-set performance, and
+                                  the results of the two were compared. From Table 11, the following conclusions can be drawn:
+
+
+
+Scientific Reports |   (2025) 15:17001                        | https://doi.org/10.1038/s41598-025-01084-1                                        24
+www.nature.com/scientificreports/
+
+
+                                               OpenMax                         SoftMax
+                                   Data type   Precision   Recall   F1-score   Precision   Recall   F1-score
+                                   Normal1     0.005       0.004    0.005      0.191       0.994    0.320
+                                   Normal2     0.237       0.217    0.227      0.077       0.992    0.142
+                                   Normal3     1.000       0.899    0.947      0.949       1.000    0.974
+                                   Normal4     0.157       0.714    0.257      0.088       0.979    0.162
+                                   Normal5     0.388       0.556    0.457      0.069       1.000    0.129
+                                   Normal6     1.000       0.609    0.757      0.180       0.997    0.305
+                                   Normal7     1.000       0.693    0.819      0.203       0.995    0.338
+                                   Unknown     0.924       0.922    0.923      0.000       0.000    0.000
+
+
+                                  Table 11. Detailed detection results of abnormal traffic detection model.
+
+
+
+
+                                  Fig. 19. Confusion matrix for abnormal traffic detection models.
+
+
+
+                                  (1) The abnormal traffic detection model has the highest detection accuracy for subcategories Normal3, Nor-
+                                      mal6, and Normal7, reaching 100%. The OpenMax model has higher F1 scores for most normal traffic sub-
+                                      classes than the SoftMax model. This shows that the abnormal traffic detection model can solve the distance
+                                      confusion problem of these sub-categories of traffic, and correctly distinguish normal traffic from unknown
+                                      traffic. The model has a high recall rate for the subcategory Normal4, but the recognition accuracy rate
+                                      is low, indicating that the model misclassifies more unknown traffic as the fourth subcategory. The main
+                                      factors affecting the classification accuracy of the model for normal traffic are the subcategories Normal1,
+                                      Normal2, and Normal4.
+                                  (2) The SoftMax-based Info GAN model has a high recall rate for the detection of normal traffic, but the classi-
+                                      fication precision is low, and it cannot detect unknown traffic. In contrast, the detection accuracy and recall
+                                      rate of the abnormal traffic detection model for unknown traffic remain above 92%, which can effectively
+                                      detect most unknown traffic.
+                                  (3) The recognition accuracy and recall rate of the abnormal traffic detection model for Normal1 and Normal2
+                                      traffic are both at low levels, the main reason is that the normal traffic was misclassified as unknown traffic.
+                                      This shows that the abnormal traffic detection model solves the distance confusion problem of most normal
+                                      traffic, but some normal traffic still has this problem.
+
+                                  Figure 19 shows the confusion matrix for the detection of open-set traffic by the abnormal traffic model, which
+                                  merges the subclasses of normal traffic, all denoted by the label 0. Among them, the abnormal traffic detection
+                                  model had a classification accuracy of 0.552 for normal traffic, a recall rate of 0.622, and an F1 score of 0.585.
+                                  The model has a detection precision of 0.941 for unknown traffic, a recall of 0.922, and an F1 score of 0.931.
+                                  Compared with the Info GAN model based on SoftMax, the abnormal traffic model maintains a high detection
+                                  accuracy for unknown traffic and can effectively detect unknown types of attack traffic from open set traffic.
+                                  Moreover, the abnormal traffic detection model can solve the distance confusion problem of normal traffic with
+                                  subclasses 3, 6, and 7 and correctly distinguish the normal traffic from unknown traffic. The disadvantage of the
+                                  algorithm is that the accuracy of the recognition of normal traffic is lower than that of the SoftMax-based Info
+                                  GAN model. This is because the anomaly detection model still has misclassification in the detection of unknown
+
+
+Scientific Reports |   (2025) 15:17001                     | https://doi.org/10.1038/s41598-025-01084-1                                            25
+www.nature.com/scientificreports/
+
+
+                                                          SoftMax                                      OpenMax
+                                   Unknown traffic type   Accuracy    Precision   Recall    F1-score   Accuracy    Precision   Recall    F1-score   Alpha rank   Tailsize
+                                   Dos                    0.582       0.515       0.582     0.504      0.724       0.751       0.724     0.699      3            12,500
+                                   Probing                0.792       0.752       0.792     0.730      0.826       0.845       0.826     0.808      4            18,500
+                                   R2L                    0.831       0.743       0.831     0.782      0.859       0.855       0.859     0.835      4            4500
+                                   U2R                    0.815       0.838       0.815     0.765      0.847       0.864       0.847     0.830      4            2500
+
+
+                                  Table 12. Performance evaluation open-set detection models (NSL-KDD).
+
+
+
+                                                                  SoftMax                                      OpenMax
+                                   Data type   Quantity of data   Accuracy    Precision    Recall   F1-score   Accuracy    Precision    Recall   F1-score
+                                   Normal1     1108                           0.225        1.000    0.367                  0.746        0.656    0.698
+                                   Normal2     307                            0.224        0.987    0.365                  0.362        0.648    0.464
+                                   Normal3     1568                           0.878        1.000    0.935                  1.000        0.843    0.915
+                                                                  0.516                                        0.885
+                                   Normal4     6647                           0.950        0.998    0.974                  0.954        0.930    0.942
+                                   Normal5     81                             0.022        1.000    0.042                  1.000        0.012    0.024
+                                   Unknown     9083                           0.000        0.000    0.000                  0.865        0.902    0.883
+
+
+                                  Table 13. Detailed detection results of abnormal traffic detection models (NSL-KDD).
+
+
+
+                                  traffic. Thus, the normal traffic with subclasses 1, 2, and 4 still has the problem of distance confusion, which is
+                                  also where the algorithm needs to be improved in the future.
+                                      To verify that the proposed algorithm maintains excellent classification detection performance for different
+                                  intrusion traffic datasets, we add another set of experiments in Sect. “Results and discussion” of the paper. The
+                                  Info GAN model is used to detect and classify the NSL-KDD intrusion traffic dataset in open set conditions.
+                                  The NSL-KDD dataset includes five types of traffic data, one of which is normal traffic labeled as Normal, and
+                                  the other four are attack traffic labeled as DoS, Probing, R2L, and U2R52. Each attack traffic can be divided
+                                  into several sub-categories. To facilitate statistical detection, we do not distinguish among the sub-categories
+                                  but classify and identify them according to the five categories.The experiments use the same training model
+                                  approach as when classifying the CICIDS2017 dataset. Tables 12 and 13 show the results of multi-classification
+                                  and binary classification of the NSL-KDD dataset with the use of OpenMax and SoftMax, respectively.
+                                      Table 12 shows the multi-classification results of the Info GAN model based on OpenMax and SoftMax
+                                  for the NSL-KDD intrusion traffic dataset in the misuse detection condition. The open set detection model
+                                  achieves the highest recognition accuracy when the unknown traffic type is R2L. In all types of unknown traffic
+                                  experiments, the OpenMax-based model has performed better than the SoftMax-based model in all aspects.
+                                  Table 12 also shows the best hyperparameter compositions for the OpenMax-based model in identifying
+                                  different types of unknown traffic. The distance types used are all cosine distances. Compared to the SoftMax
+                                  function, the OpenMax function has the highest accuracy of improvement for the open set model when the
+                                  unknown traffic type is DoS, with an accuracy increase of 14.3%.
+                                      Table 13 shows the binary classification results of the Info GAN model based on OpenMax and SoftMax for
+                                  the NSL-KDD intrusion traffic dataset in the anomaly detection condition. All four types of intrusion traffic
+                                  are labeled as “Attack” and the normal traffic is labeled as “Normal”. Through the fine-grained classification
+                                  method, the algorithm classifies normal traffic into five subclasses to avoid the confusion problem of distance
+                                  among normal traffic samples. The SoftMax-based model cannot effectively identify unknown types of traffic.
+                                  And due to the misclassification of unknown traffic, the model also has low classification accuracy on normal
+                                  traffic of different subclasses. The OpenMax-based model maintains a high classification precision rate for both
+                                  unknown and normal traffic. The results from Tables 12 and 13 illustrate that the OpenMax-based open set Info
+                                  GAN model can effectively detect and classify the traffic in the NSL-KDD dataset. It shows that the proposed
+                                  algorithm is robust and applicable to different intrusion traffic datasets.
+
+                                  Computational complexity analysis
+                                  It is necessary to compare the computational complexity of the proposed intrusion detection scheme with
+                                  existing methods. This comparison helps to comprehensively evaluate the efficiency of different algorithms in
+                                  handling real-world data.
+                                      For existing intrusion detection schemes, let’s first consider machine-learning-based algorithms. Decision
+                                  tree-based intrusion detection models, like the ones proposed by some researchers, have a training time
+                                  complexity related to the number of samples (n) and features (m). The time complexity of constructing a
+                                  decision tree is often O (n · m · log n) because it involves sorting the data based on different features at each
+                                  split point. In the classification phase, the time complexity is O (d), where d is the depth of the decision tree.
+                                  For neural-network-based intrusion detection methods, such as the deep-learning-based models proposed
+                                  by Vinayakumar R et al., Ma W G et al., and Tang et al., the computational complexity is more complex. A
+                                  simple multi-layer perceptron (MLP) with layers, where the i-th layer has ni neurons, has a forward-pass
+
+
+Scientific Reports |   (2025) 15:17001                    | https://doi.org/10.1038/s41598-025-01084-1                                                                      26
+www.nature.com/scientificreports/
+
+                                                         (∑                    )
+                                                               l−1
+                                  time complexity of O             n · ni+1
+                                                               i=1 i
+                                                                                   . During the training process, considering backpropagation, the time
+                                                    (∑                    )
+                                                       l−1
+                                  complexity is O          n · ni+1 · b
+                                                       i=1 i
+                                                                              , where b is the batch size.
+                                     Now, let’s analyze the computational complexity of the proposed scheme. In the Info GAN part of our
+                                  proposed method, during the training process, the generator and discriminator interact iteratively. The time
+                                  complexity of generating data in the generator depends on its neural network structure. If the generator has a
+                                               (∑G with G layers
+                                  multi-layer structure            )     and gi neurons in the i-th layer, the time complexity of generating a batch
+                                  of data is O     i=1
+                                                       g i · g i+1  . The discriminator’s time complexity for evaluating real and generated data is
+                                                                     (∑Dthe discriminator
+                                  also related to its structure. Assuming              )       has D layers with di neurons in the i-th layer, the time
+                                  complexity of its evaluation is O      i=1
+                                                                             di · di+1   . So, the overall time complexity of one training iteration of
+                                                  (∑G                     ∑D                )
+                                  Info GAN is O       i=1
+                                                            gi · gi+1 +    i=1
+                                                                                   di · di+1 .
+                                      In the OpenMax-based open-set detection part, calculating the activation vectors of samples is a key step.
+                                  Given S samples with F features, the time complexity of this step is O (S · F ). Fitting the Weibull distribution
+                                  to estimate the unknown class probability has a time complexity that depends on the fitting algorithm. Using
+                                  a common maximum-likelihood-based fitting algorithm, the time complexity can be O (S · k), where k is the
+                                  number of iterations required for convergence.
+                                      When comparing the proposed scheme with existing methods, in the context of the CICIDS2017 dataset we
+                                  are using, the proposed scheme shows both advantages and disadvantages in terms of computational complexity.
+                                  Compared with simple decision-tree-based methods, the proposed scheme has a higher computational cost
+                                  during training due to the complexity of the GAN structure. However, it can handle complex data distributions
+                                  better and has the ability to detect unknown traffic, which is a significant advantage. Compared with some
+                                  deep-learning-based neural network models, the proposed scheme may have a lower time complexity in certain
+                                  scenarios, especially when the data can be efficiently modeled by Info GAN without the need for overly deep
+                                  neural network architectures. This analysis provides a more in-depth understanding of the performance of the
+                                  proposed scheme in terms of computational resources, which is crucial for its practical application in real-world
+                                  network intrusion detection scenarios.
+
+                                  Conclusion
+                                  This paper first proposes an unsupervised intrusion traffic classification model based on Info GAN. Under the
+                                  closed set condition, the model effectively classified seven kinds of traffic in the CICIDS2017 dataset, and the
+                                  overall classification accuracy rate reached 96.1%. The characteristic of the Info GAN model is that it does not
+                                  rely on the labels of the training set data but instead realizes the unsupervised classification of intrusion traffic
+                                  by combining random noise with latent vectors. This avoids the heavy lifting of labeling the training data and
+                                  significantly expands the range of data that the model can use for training.
+                                      Aiming at the classification problem of open-set traffic detection based on misuse detection technology, this
+                                  paper proposed an open-set intrusion traffic detection method based on Info GAN and OpenMax. Firstly, the
+                                  Info GAN model under the condition of closed set was trained, whilst the training set traffic samples included
+                                  normal traffic and all known types of intrusion traffic. After the closed set model converged, the activation
+                                  vector of the known traffic was adjusted by the OpenMax algorithm to introduce the activation vector of the
+                                  unknown traffic, and the probability of the unknown traffic was calculated. The results show that the OpenMax-
+                                  based Info GAN model can effectively detect all types of unknown intrusion traffic while maintaining high
+                                  classification accuracy for known traffic. The model showed the lowest detection accuracy for Infiltration traffic,
+                                  79.3%, and the highest detection accuracy for Brute force traffic, 90.9%. To solve the false alarm problem of
+                                  misclassification of known traffic by OpenMax algorithm, an O-S open-set traffic detection and classification
+                                  model was also proposed. This model combined the advantages of SoftMax algorithm and OpenMax algorithm
+                                  and utilizes the feature of the SoftMax model that classified most unknown traffic as normal traffic. This model
+                                  also further processed the classification results based on the OpenMax Info GAN model and eliminated known
+                                  traffic misclassified as unknown. Experimental results show that the O-S algorithm improved the detection
+                                  performance of different types of unknown traffic. Among them, when the unknown traffic is Infiltration and
+                                  Web attack, the classification accuracy of the open set traffic is improved the most, which is increased to 89.3%
+                                  and 90.8% respectively.
+                                      Addressing the problem of open-set traffic detection and classification based on anomaly detection
+                                  technology, to solve the problem of distance confusion caused by only learning normal traffic features, this
+                                  paper proposed an Info GAN detection and classification model based on fine-grained classification and
+                                  OpenMax. Under the condition of a closed set, by subclassing normal traffic, the Info GAN model learned the
+                                  more refined features of normal traffic and narrowed the range of classification decisions of the model. Based on
+                                  the fine-grained closed set Info GAN model, the classification accuracy rate reached 99.3%, solving the distance
+                                  confusion problem of normal traffic. The experimental results show that the overall classification accuracy of the
+                                  abnormal traffic detection model reached 88.2%, indicating that the model can detect abnormal traffic. Among
+                                  them, the detection precision and recall rate of unknown traffic were both above 92%.
+                                      In future research, we have identified two primary areas for advancement based on the findings of this
+                                  study. The first focus is on resolving the distance confusion problem in normal traffic classification. The current
+                                  approach using fine-grained classification has shown some effectiveness, but there is still room for improvement.
+                                  We plan to explore more advanced clustering algorithms. For instance, density-based spatial clustering of
+                                  applications with noise (DBSCAN) could be a promising alternative to the K-means algorithm used in this
+                                  study. DBSCAN can identify clusters of arbitrary shape and is more robust to noise, which might better capture
+                                  the complex and diverse patterns within normal traffic. By applying DBSCAN, we can obtain more accurate
+
+Scientific Reports |   (2025) 15:17001                | https://doi.org/10.1038/s41598-025-01084-1                                                  27
+www.nature.com/scientificreports/
+
+
+                                  normal traffic sub-classes. This will allow the Info GAN model to learn even more refined features of normal
+                                  traffic, further narrowing the classification decision range and enhancing the model’s ability to distinguish
+                                  normal traffic from unknown traffic, thus improving the overall accuracy of the intrusion detection system.
+                                  Secondly, in light of the dynamic nature of network threats, incorporating more up-to-date datasets is crucial.
+                                  Besides the CIC-IDS-2022 dataset, we will also look into other recently released datasets like the Kaggle Network
+                                  Intrusion Detection datasets. These datasets often contain novel attack types and reflect the latest trends in
+                                  network security threats. Using these datasets, we will conduct in-depth re-evaluations and optimizations of the
+                                  proposed intrusion traffic detection models. This includes meticulously adjusting hyperparameters such as the
+                                  alpha rank, tail size, and the number of normal traffic sub-classes in the OpenMax and Info GAN models. We
+                                  will also study how different datasets affect the performance of the fine-grained classification method integrated
+                                  with the OpenMax algorithm, aiming to improve the models’ adaptability to the constantly evolving network
+                                  environment and enhance their detection capabilities for emerging intrusion traffic types.
+
+                                  Data availability
+                                  The datasets used and/or analysed during the current study available from the corresponding author on reason-
+                                  able request.
+
+                                  Received: 11 March 2025; Accepted: 2 May 2025
+
+
+                                  References
+                                   1. Mukherjee, B., Heberlein, L. T. & Levitt, K. N. Network intrusion detection. IEEE Network 8(3), 26–41 (1994).
+                                   2. Anderson, J. P. Computer Security Threat Monitoring and Surveillance, James P (Anderson Co., 1980).
+                                   3. Ahmad, Z. et al. Network intrusion detection system: A systematic study of machine learning and deep learning approaches. Trans.
+                                      Emerg. Telecommun. T. 32(1), e41506 (2021).
+                                   4. Buczak, A. L. & Guven, E. A survey of data mining and machine learning methods for cyber security intrusion detection. IEEE
+                                      Commun. Surv. Tut. 18(2), 1153–1176 (2015).
+                                   5. Anwar, S. et al. From intrusion detection to an intrusion response system: Fundamentals, requirements, and future directions.
+                                      Algorithms 10(2), 39 (2017).
+                                   6. Liao, H. J. et al. Intrusion detection system: A comprehensive review. J. Netw. Comput. Appl. 36(1), 16–24 (2013).
+                                   7. Shameli-Sendi, A. et al. Intrusion response systems: Survey and taxonomy. Int. J. Comput. Sci. Netw. Secur. 12(1), 1–14 (2012).
+                                   8. Yang, Y., McLaughlin, K., Littler, T. S, et al. Rule-based intrusion detection system for SCADA networks. In Proceedings of IET
+                                      Renewable Power Generation Conference, Beijing, China, pp. 1–4 (2013).
+                                   9. Denning, D. E. An intrusion-detection model. IEEE T. Softw. Eng. 2, 222–232 (1987).
+                                  10. Maseer, Z. K. et al. Benchmarking of machine learning for anomaly based intrusion detection systems in the CICIDS2017 dataset.
+                                      IEEE Access 9, 22351–22370 (2021).
+                                  11. Xin, Y. et al. Machine learning and deep learning methods for cybersecurity. IEEE Access 6, 35365–35381 (2018).
+                                  12. Safaldin, M., Otair, M. & Abualigah, L. Improved binary gray wolf optimizer and SVM for intrusion detection system in wireless
+                                      sensor networks. J. Amb. Intel. Hum. Comp. 12(2), 1559–1576 (2021).
+                                  13. Al-Qatf, M. et al. Deep learning approach combining sparse autoencoder with SVM for network intrusion detection. IEEE Access
+                                      6, 52843–52856 (2018).
+                                  14. Ahmim, A., Maglaras, L., Ferrag, M. A., et al. A novel hierarchical intrusion detection system based on decision tree and rules-
+                                      based models. In Proceedings of 2019 International Conference on Distributed Computing in Sensor Systems, IEEE, pp. 228–233
+                                      (2019).
+                                  15. LeCun, Y., Bengio, Y. & Hinton, G. Deep learning. Nature 521(7553), 436–444 (2015).
+                                  16. Aminanto, E., Kim, K. Deep learning in intrusion detection system: An overview. In Proceedings of 2016 International Research
+                                      Conference on Engineering and Technology, Higher Education Forum, (2016).
+                                  17. Choi, H. et al. Unsupervised learning approach for network intrusion detection system using autoencoders. J. Supercomput. 75(9),
+                                      5597–5621 (2019).
+                                  18. Vinayakumar, R. et al. Deep learning approach for intelligent intrusion detection system. IEEE Access 7, 41525–41550 (2019).
+                                  19. Wengang, M., Yadong, Z. & Jin, G. Abnormal traffic detection method based on LSTM and improved residual network optimization.
+                                      J. Commun. 2(5), 23–40 (2021).
+                                  20. Tang, X. B., Zhang, L. M. & Zhong, Z. G. Intrusion traffic detection and recognition based on ADASYN and improved residual
+                                      network. Syst. Eng. Electron. 44(12), 3850–3862 (2022).
+                                  21. Mokhtari, S. & Yen, K. Measurement data intrusion detection in industrial control systems based on unsupervised learning. Appl.
+                                      Comput. Intell. S. 1(1), 61–74 (2021).
+                                  22. Zhang, X. Network Intrusion Detection Using Generative Adversarial Networks (University of Canterbury, 2020).
+                                  23. Chen, H., Jiang, L. Efficient GAN-based method for cyber-intrusion detection. Preprint at arXiv:1904.02426 (2019).
+                                  24. Zhang, H. et al. Multi-dimensional feature fusion and stacking ensemble mechanism for network intrusion detection. Futur. Gener.
+                                      Comput. Syst. 122, 130–143 (2021).
+                                  25. Vu, L. & Nguyen, Q. U. Handling imbalanced data in intrusion detection systems using generative adversarial networks. J. Res. Dev.
+                                      Inf. Commun. Technol. 2020(1), 1–13 (2020).
+                                  26. Lee, J. H. & Park, K. H. GAN-based imbalanced data intrusion detection system. Pers. Ubiquit. Comput. 25(1), 121–128 (2021).
+                                  27. Kong, S., Ramanan, D. Opengan: Open-set recognition via open data generation. In Proceedings of the IEEE/CVF International
+                                      Conference on Computer Vision, pp. 813–822 (2021).
+                                  28. Zhang, H., Li, A., Guo, J., et al. Hybrid models for open set recognition. In Proceedings of European Conference on Computer Vision,
+                                      Springer, Cham, pp. 102–117 (2020).
+                                  29. Chen, G., Qiao, L., Shi, Y., et al. Learning open set network with discriminative reciprocal points. In Proceedings of European
+                                      Conference on Computer Vision. Springer, Cham, pp. 507–522 (2020).
+                                  30. Perera, P., Morariu, V. I., Jain, R., et al. Generative-discriminative feature representations for open-set recognition. In Proceedings
+                                      of IEEE/CVF Conference on Computer Vision and Pattern Recognition, pp. 11814–11823 (2020).
+                                  31. Yang, H. M. et al. Convolutional prototype network for open set recognition. IEEE Trans. Pattern. Anal. 44(5), 2358–2370 (2020).
+                                  32. Tang, R., Yang, Z., Li, Z., et al. Zerowall: Detecting zero-day web attacks through encoder-decoder recurrent neural networks. In
+                                      Proceedings of IEEE INFOCOM 2020-IEEE Conference on Computer Communications, IEEE, pp. 2479–2488 (2020).
+                                  33. Zhang, Y. et al. Unknown network attack detection based on open-set recognition and active learning in drone network. Trans.
+                                      Emerg. Telecommun. T. 33(10), 387–392 (2021).
+                                  34. Zhang, Z. et al. Unknown attack detection based on zero-shot learning. IEEE Access 8, 193981–193991 (2020).
+
+
+Scientific Reports |   (2025) 15:17001                    | https://doi.org/10.1038/s41598-025-01084-1                                                                   28
+www.nature.com/scientificreports/
+
+
+                                  35. Goodfellow, I., Pouget-Abadie, J., Mirza, M., et al. Generative adversarial nets. In Proceedings of Advances in neural information
+                                      processing systems, (2014).
+                                  36. Arjovsky, M., Chintala, S., Bottou, L. Wasserstein generative adversarial networks. In Proceedings of International conference on
+                                      machine learning, pp. 214–223 (2017).
+                                  37. Xu, S., Li, L., Yang, H., et al. KCC Method: Unknown intrusion detection based on open set recognition. In Proceedings of IEEE
+                                      33rd International Conference on Tools with Artificial Intelligence, IEEE, pp. 1343–1347 (2021).
+                                  38. Scheirer, W. J. et al. Toward open set recognition. IEEE Trans. Pattern. Anal. 35(7), 1757–1772 (2012).
+                                  39. Scheirer, W. J., Jain, L. P. & Boult, T. E. Probability models for open set recognition. IEEE Trans. Pattern. Anal. 36(11), 2317–2324
+                                      (2014).
+                                  40. Gao, F., Yang, L. & Li, H. A review on open set recognition. J. Nanjing Univ. (Nat. Sci.) 58(1), 115–134 (2022).
+                                  41. Scheirer, W. J. et al. Meta-recognition: The theory and practice of recognition score analysis. IEEE Trans. Pattern. Anal. 33(8),
+                                      1689–1695 (2011).
+                                  42. Chen, X., Duan, Y., Houthooft, R., et al. Infogan: Interpretable representation learning by information maximizing generative
+                                      adversarial nets. In Proceedings of the 30th International Conference on Neural Information Processing Systems, pp. 2180–2188
+                                      (2016).
+                                  43. Bendale, A., Boult, T. E. Towards open set deep networks. In Proceedings of the IEEE conference on computer vision and pattern
+                                      recognition, pp. 1563–1572 (2016).
+                                  44. Wu, J., Huang, Z., Thoma, J., et al. Wasserstein divergence for gans. In Proceedings of the European Conference on Computer Vision,
+                                      pp. 653–668 (2018).
+                                  45. Panigrahi, R. & Borah, S. A detailed analysis of CICIDS2017 dataset for designing intrusion detection systems. Int. J. Eng. Technol.
+                                      7(3), 479–482 (2018).
+                                  46. Pelletier, Z. & Abualkibash, M. Evaluating the CICIDS-2017 dataset using machine learning methods and creating multiple
+                                      predictive models in the statistical computing language R. Science 5(2), 187–191 (2020).
+                                  47. Malaiya, R. K., Kwon, D., Kim, J., et al. An empirical evaluation of deep learning for network anomaly detection. In Proceedings of
+                                      2018 International Conference on Computing, Networking and Communications, IEEE, pp. 893–898 (2018).
+                                  48. Vaze, S., Han, K., Vedaldi, A., et al. Open-set recognition: A good closed-set classifier is all you need. In Proceedings of International
+                                      Conference on Learning Representations (2021)
+                                  49. Park, H., Noh, J., Ham, B. Learning memory-guided normality for anomaly detection. In Proceedings of the IEEE/CVF Conference
+                                      on Computer Vision and Pattern Recognition, pp. 14372–14381 (2020).
+                                  50. Yang, J. et al. Conditional variational auto-encoder and extreme value theory aided two-stage learning approach for intelligent
+                                      fine-grained known/unknown intrusion detection. IEEE Trans. Inf. Foren. Sec. 16, 3538–3553 (2021).
+                                  51. Goodfellow, I., Bengio, Y. & Courville, A. Deep learning (MIT Press, 2016).
+                                  52. Farhat, S., Abdelkader, M., Meddeb-Makhlouf, A., et al. Comparative study of classification algorithms for cloud IDS using NSL-
+                                      KDD dataset in WEKA. In Proceedings of 2020 International Wireless Communications and Mobile Computing, Limassol, Cyprus,
+                                      IEEE, pp. 445–450 (2020).
+
+                                  Author contributions
+                                  Conceptualization: J.F., C.X.; methodology: J.F., C.X.; formal analysis & data curation: J.F., C.X.; writing—orig-
+                                  inal draft preparation: Z.Z.; writing—review & editing: J.F., C.X.; supervision: C.X.; all authors have read and
+                                  agreed to the published version of the manuscript.
+
+                                  Funding
+                                  This research was supported in part by the National Natural Science Foundation of China under Grant 91538201,
+                                  in part by Taishan Scholar Project of Shandong Province under Grant ts201511020.
+
+                                  Declarations
+
+                                  Competing interests
+                                  The authors declare no competing interests.
+
+                                  Additional information
+                                  Correspondence and requests for materials should be addressed to C.X.
+                                  Reprints and permissions information is available at www.nature.com/reprints.
+                                  Publisher’s note Springer Nature remains neutral with regard to jurisdictional claims in published maps and
+                                  institutional affiliations.
+                                  Open Access This article is licensed under a Creative Commons Attribution-NonCommercial-NoDerivatives
+                                  4.0 International License, which permits any non-commercial use, sharing, distribution and reproduction in
+                                  any medium or format, as long as you give appropriate credit to the original author(s) and the source, provide
+                                  a link to the Creative Commons licence, and indicate if you modified the licensed material. You do not have
+                                  permission under this licence to share adapted material derived from this article or parts of it. The images or
+                                  other third party material in this article are included in the article’s Creative Commons licence, unless indicated
+                                  otherwise in a credit line to the material. If material is not included in the article’s Creative Commons licence
+                                  and your intended use is not permitted by statutory regulation or exceeds the permitted use, you will need to
+                                  obtain permission directly from the copyright holder. To view a copy of this licence, visit ​h​t​t​p​:/​ ​/​c​r​e​a​t​i​v​ec​ ​o​m​m​o​
+                                  n​s​.​o​rg​ ​/​l​i​c​e​n​s​e​s/​ ​b​y​-​n​c​-​n​d​/​4​.​0​/​​​.​ ​​
+
+                                  © The Author(s) 2025
+
+
+
+
+Scientific Reports |   (2025) 15:17001                    | https://doi.org/10.1038/s41598-025-01084-1                                                                      29
+

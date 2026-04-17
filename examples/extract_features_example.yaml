@@ -1,0 +1,26 @@
+### 特征提取配置文件示例
+
+# 模型配置
+model_name_or_path: Qwen/Qwen2.5-0.5B  # 或者使用本地路径: /path/to/your/model
+trust_remote_code: true
+
+# 数据集配置
+dataset: train_without_images
+dataset_dir: data
+cutoff_len: 2048
+
+# 输出配置
+output_dir: outputs/features
+
+# 训练参数（用于数据预处理和特征提取）
+per_device_eval_batch_size: 4
+dataloader_num_workers: 0
+
+# 模板配置（可选，自动检测）
+# template: default
+
+
+
+
+
+
